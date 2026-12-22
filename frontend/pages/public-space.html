@@ -109,6 +109,7 @@
       try {
         const res = await IC_API.get('/public-space/posts', { page: feedPage, size: 10 });
         const items = res.content || [];
+        renderFeedPagination(res);
         if (!items.length) {
           el.innerHTML = `<div class="state-box"><h3>No posts yet</h3><p>Be the first student to share an update once connected.</p></div>`;
           return;
@@ -158,6 +159,24 @@
         if (err.code === 'NETWORK_ERROR') IC_UI.showOfflineBanner(err.message);
         el.innerHTML = `<div class="state-box"><p>${IC_UI.escapeHtml(err.message)}</p></div>`;
       }
+    }
+
+    function renderFeedPagination(page) {
+      const el = document.getElementById('feed-pagination');
+      const current = Number(page.number ?? feedPage);
+      const total = Number(page.totalPages ?? 1);
+      el.innerHTML = total > 1 ? `
+        <div class="flex items-center justify-between gap-2">
+          <button type="button" class="btn btn-outline btn-sm" id="feed-prev" ${current <= 0 ? 'disabled' : ''}>Previous</button>
+          <span class="text-xs text-muted">Page ${current + 1} of ${total}</span>
+          <button type="button" class="btn btn-outline btn-sm" id="feed-next" ${current >= total - 1 ? 'disabled' : ''}>Next</button>
+        </div>` : '';
+      document.getElementById('feed-prev')?.addEventListener('click', () => {
+        if (feedPage > 0) { feedPage -= 1; loadFeed(); }
+      });
+      document.getElementById('feed-next')?.addEventListener('click', () => {
+        if (feedPage + 1 < total) { feedPage += 1; loadFeed(); }
+      });
     }
 
     async function toggleComments(postId) {
