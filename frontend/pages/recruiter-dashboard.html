@@ -196,11 +196,31 @@
                 <div><div class="text-xs text-muted">Cover letter</div><p style="white-space:pre-line">${IC_UI.escapeHtml(applicant.coverLetter || 'No cover letter provided.')}</p></div>
                 <div><div class="text-xs text-muted">Availability</div><p>${IC_UI.escapeHtml(applicant.availabilityNote || 'Not provided')}</p></div>
                 <div><div class="text-xs text-muted">Portfolio</div>${applicant.portfolioUrl ? `<a href="${IC_UI.escapeHtml(applicant.portfolioUrl)}" target="_blank" rel="noopener noreferrer">Open portfolio</a>` : 'Not provided'}</div>
-                <div><div class="text-xs text-muted">Resume</div>${applicant.resumeSnapshotUrl ? `<a href="${IC_UI.escapeHtml(applicant.resumeSnapshotUrl)}" target="_blank" rel="noopener noreferrer">Open resume</a>` : 'Not provided'}</div>
+                <div><div class="text-xs text-muted">Resume</div>${applicant.resumeSnapshotUrl ? `<a href="#" data-private-resume="${IC_UI.escapeHtml(applicant.resumeSnapshotUrl)}">Download resume</a>` : 'Not provided'}</div>
                 <div class="form-group"><label class="form-label" for="app-interview-at">Interview date and time</label><input id="app-interview-at" class="form-control" type="datetime-local" value="${applicant.interviewAt ? new Date(applicant.interviewAt).toISOString().slice(0,16) : ''}" /></div>
                 <div class="form-group"><label class="form-label" for="app-interview-notes">Interview notes / meeting details</label><textarea id="app-interview-notes" class="form-control">${IC_UI.escapeHtml(applicant.interviewNotes || '')}</textarea></div>
               </div>`,
             footerHtml: `<button type="button" class="btn btn-secondary btn-sm" id="app-review-close">Close</button><button type="button" class="btn btn-primary btn-sm" id="app-schedule">Save interview details</button>`
+          });
+          const resumeLink = modal.el.querySelector('[data-private-resume]');
+          if (resumeLink) resumeLink.addEventListener('click', async (event) => {
+            event.preventDefault();
+            resumeLink.setAttribute('aria-busy', 'true');
+            try {
+              const blob = await IC_API.downloadBlob(resumeLink.dataset.privateResume);
+              const objectUrl = URL.createObjectURL(blob);
+              const anchor = document.createElement('a');
+              anchor.href = objectUrl;
+              anchor.download = 'candidate-resume.pdf';
+              document.body.appendChild(anchor);
+              anchor.click();
+              anchor.remove();
+              URL.revokeObjectURL(objectUrl);
+            } catch (err) {
+              IC_UI.toast(err.message || 'Unable to download resume.', 'error');
+            } finally {
+              resumeLink.removeAttribute('aria-busy');
+            }
           });
           modal.el.querySelector('#app-review-close').addEventListener('click', modal.close);
           modal.el.querySelector('#app-schedule').addEventListener('click', async () => {
