@@ -122,6 +122,7 @@ public class ResumeController {
     @PostMapping("/{id}/export/order")
     @Transactional
     public ApiResponse<Map<String, Object>> createExportOrder(@AuthenticationPrincipal AuthPrincipal p, @PathVariable Long id) {
+        PaymentWindow.requireOpen();
         ownedResume(p, id);
         int amountPaise = props.getRazorpay().getResumeExportPricePaise();
         String orderId = razorpay.createOrder(amountPaise, "INR", "res-" + id + "-" + System.currentTimeMillis());
