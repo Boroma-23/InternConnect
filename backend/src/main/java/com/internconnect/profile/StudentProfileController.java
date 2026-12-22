@@ -53,11 +53,20 @@ public class StudentProfileController {
     public ApiResponse<Map<String, Object>> uploadResume(@AuthenticationPrincipal AuthPrincipal p,
                                                           @RequestParam("file") MultipartFile file) {
         if (file == null || file.isEmpty()) throw ApiException.badRequest("Choose a PDF resume to upload.");
+        if (file.getSize() > 10L * 1024 * 1024) throw ApiException.badRequest("Resume must be 10 MB or smaller.");
         String original = file.getOriginalFilename() == null ? "" : file.getOriginalFilename().toLowerCase(java.util.Locale.ROOT);
         if (!original.endsWith(".pdf") || (file.getContentType() != null
                 && !file.getContentType().equalsIgnoreCase("application/pdf")
                 && !file.getContentType().equalsIgnoreCase("application/octet-stream"))) {
             throw ApiException.badRequest("Resume upload must be a PDF file.");
+        }
+        try (java.io.InputStream input = file.getInputStream()) {
+            byte[] signature = input.readNBytes(5);
+            if (!java.util.Arrays.equals(signature, new byte[]{'%', 'P', 'D', 'F', '-'})) {
+                throw ApiException.badRequest("The uploaded file does not contain a valid PDF signature.");
+            }
+        } catch (java.io.IOException ex) {
+            throw ApiException.badRequest("Unable to read the uploaded resume.");
         }
         FileStorageService.StoredFile stored = storage.store(file, "resumes-private");
         StudentProfile profile = profileRepo.findById(p.userId()).orElseGet(() -> {
