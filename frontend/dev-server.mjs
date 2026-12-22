@@ -1,5 +1,6 @@
 // Zero-dependency static server for frontend/ with same-origin API proxying.
 import http from 'node:http';
+import https from 'node:https';
 import { createReadStream, promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,7 +19,8 @@ const MIME = {
 };
 
 function proxy(req, res) {
-  const upstream = http.request({
+  const transport = API_TARGET.protocol === 'https:' ? https : http;
+  const upstream = transport.request({
     hostname: API_TARGET.hostname, port: API_TARGET.port, path: req.url,
     method: req.method,
     headers: { ...req.headers, host: API_TARGET.host,
