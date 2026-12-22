@@ -9,6 +9,7 @@ import com.internconnect.common.AuditService;
 import com.internconnect.config.AppProperties;
 import com.internconnect.config.JwtAuthFilter.AuthPrincipal;
 import com.internconnect.subscription.Payment;
+import com.internconnect.subscription.PaymentWindow;
 import com.internconnect.subscription.PaymentRepository;
 import com.internconnect.subscription.RazorpayClientService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -122,6 +123,7 @@ public class ResumeController {
     @PostMapping("/{id}/export/order")
     @Transactional
     public ApiResponse<Map<String, Object>> createExportOrder(@AuthenticationPrincipal AuthPrincipal p, @PathVariable Long id) {
+        PaymentWindow.requireOpen();
         ownedResume(p, id);
         int amountPaise = props.getRazorpay().getResumeExportPricePaise();
         String orderId = razorpay.createOrder(amountPaise, "INR", "res-" + id + "-" + System.currentTimeMillis());

@@ -44,6 +44,7 @@ public class SubscriptionController {
     @PostMapping("/orders")
     @Transactional
     public ApiResponse<Map<String, Object>> createOrder(@AuthenticationPrincipal AuthPrincipal p, @Valid @RequestBody OrderReq req) {
+        PaymentWindow.requireOpen();
         SubscriptionPlan plan = planRepo.findByCodeIgnoreCase(req.planCode().trim())
                 .orElseThrow(() -> ApiException.notFound("Subscription plan not found."));
         if (plan.getPriceInr() <= 0) {

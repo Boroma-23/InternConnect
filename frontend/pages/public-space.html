@@ -134,6 +134,8 @@
             <div class="flex items-center gap-3 pt-2" style="border-top:1px solid var(--ic-border)">
               <button type="button" class="btn btn-ghost btn-sm" data-like="${p.id}">${IC_ICONS.svg('heart', 14)} ${p.likeCount ?? 0} ${p.likedByMe ? 'Liked' : 'Like'}</button>
               <button type="button" class="btn btn-ghost btn-sm" data-comment-toggle="${p.id}">${IC_ICONS.svg('messageSquare', 14)} ${p.commentCount ?? 0} Comments</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-save-post="${p.id}">${p.savedByMe ? 'Saved' : 'Save'} · ${p.saveCount ?? 0}</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-share-post="${p.id}">Share · ${p.shareCount ?? 0}</button>
             </div>
             <div class="hidden" id="comments-${p.id}"></div>
           </article>
@@ -176,6 +178,30 @@
               modal.close();
             } catch (err) { IC_UI.toast(err.message, 'error'); }
           });
+        }));
+        el.querySelectorAll('[data-save-post]').forEach((b) => b.addEventListener('click', async () => {
+          try {
+            const result = await IC_API.post(`/public-space/posts/${b.dataset.savePost}/save`, {});
+            b.textContent = `${result.saved ? 'Saved' : 'Save'} · ${result.saveCount ?? 0}`;
+            b.dataset.saved = String(result.saved);
+          } catch (err) { IC_UI.toast(err.message, 'error'); }
+        }));
+        el.querySelectorAll('[data-share-post]').forEach((b) => b.addEventListener('click', async () => {
+          const article = b.closest('[data-post-id]');
+          const shareUrl = new URL(`../pages/public-space.html?post=${b.dataset.sharePost}`, window.location.href).href;
+          try {
+            if (navigator.share) await navigator.share({ title: 'InternConnect Public Space', text: article?.querySelector('p')?.textContent || 'See this post on InternConnect', url: shareUrl });
+            else if (navigator.clipboard?.writeText) {
+              await navigator.clipboard.writeText(shareUrl);
+              IC_UI.toast('Post link copied.', 'success');
+            } else {
+              window.prompt('Copy this post link', shareUrl);
+            }
+            const result = await IC_API.post(`/public-space/posts/${b.dataset.sharePost}/share`, {});
+            b.textContent = `Share · ${result.shareCount ?? 0}`;
+          } catch (err) {
+            if (err.name !== 'AbortError') IC_UI.toast(err.message, 'error');
+          }
         }));
         el.querySelectorAll('[data-comment-toggle]').forEach((b) => b.addEventListener('click', () => toggleComments(b.dataset.commentToggle)));
       } catch (err) {

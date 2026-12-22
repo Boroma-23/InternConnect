@@ -1,6 +1,8 @@
 package com.internconnect.publicspace;
 
 import com.internconnect.common.ApiResponse;
+import com.internconnect.common.ApiException;
+import com.internconnect.auth.UserRepository;
 import com.internconnect.config.JwtAuthFilter.AuthPrincipal;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -13,7 +15,13 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/reports")
 public class ReportController {
     private final ReportRepository repo;
-    public ReportController(ReportRepository repo) { this.repo = repo; }
+    private final PostRepository posts;
+    private final UserRepository users;
+    public ReportController(ReportRepository repo, PostRepository posts, UserRepository users) {
+        this.repo = repo;
+        this.posts = posts;
+        this.users = users;
+    }
 
     public record ReportReq(@NotBlank String targetType, @NotNull Long targetId, @NotBlank String reason) {}
 
@@ -21,10 +29,26 @@ public class ReportController {
     @Transactional
     public ApiResponse<Report> create(@AuthenticationPrincipal AuthPrincipal p, @Valid @RequestBody ReportReq req) {
         Report r = new Report();
+        String targetType = req.targetType().trim().toUpperCase();
+        String reason = req.reason().trim();
+        if (reason.length() > 600) throw ApiException.badRequest("Report reason must be 600 characters or fewer.");
+        if ("POST".equals(targetType)) {
+            Post post = posts.findById(req.targetId()).orElseThrow(() -> ApiException.notFound("Post not found."));
+            if (post.isDeleted()) throw ApiException.notFound("Post not found.");
+            if (post.getAuthorId().equals(p.userId())) throw ApiException.badRequest("You cannot report your own post.");
+        } else if ("USER".equals(targetType)) {
+            if (!users.existsById(req.targetId())) throw ApiException.notFound("User not found.");
+            if (req.targetId().equals(p.userId())) throw ApiException.badRequest("You cannot report yourself.");
+        } else {
+            throw ApiException.badRequest("Report targetType must be POST or USER.");
+        }
+        if (repo.existsByReporterIdAndTargetTypeAndTargetIdAndStatus(p.userId(), targetType, req.targetId(), "OPEN")) {
+            throw ApiException.conflict("You already have an open report for this target.");
+        }
         r.setReporterId(p.userId());
-        r.setTargetType(req.targetType().trim().toUpperCase());
+        r.setTargetType(targetType);
         r.setTargetId(req.targetId());
-        r.setReason(req.reason().trim());
+        r.setReason(reason);
         return ApiResponse.ok("Report submitted for moderation.", repo.save(r));
     }
 }

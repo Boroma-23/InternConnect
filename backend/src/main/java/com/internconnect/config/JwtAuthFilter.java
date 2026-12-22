@@ -45,6 +45,16 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 if (sessionActive) {
                     User user = userRepo.findById(userId).orElse(null);
                     if (user != null && !user.isSuspended()) {
+                        String path = req.getRequestURI();
+                        boolean passwordChangeEndpoint = path.equals("/api/v1/auth/password/change")
+                                && "POST".equalsIgnoreCase(req.getMethod());
+                        if (user.isMustChangePassword() && !passwordChangeEndpoint) {
+                            res.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                            res.setCharacterEncoding("UTF-8");
+                            res.setContentType("application/json");
+                            res.getWriter().write("{\"success\":false,\"message\":\"Password change required before using this account.\",\"errorCode\":\"PASSWORD_CHANGE_REQUIRED\"}");
+                            return;
+                        }
                         AuthPrincipal principal = new AuthPrincipal(user.getId(), user.getEmail(), user.getRole(), sid);
                         var auth = new UsernamePasswordAuthenticationToken(
                                 principal,

@@ -2,9 +2,9 @@ name: InternConnect CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, "release/**"]
   push:
-    branches: [main, "audit/**"]
+    branches: [main, "audit/**", "integration/**"]
 
 permissions:
   contents: read
@@ -23,6 +23,8 @@ jobs:
           cache: maven
       - name: Run Maven tests
         run: mvn -B -f backend/pom.xml test
+      - name: Build production Docker image
+        run: docker build -t internconnect-backend:ci ./backend
 
   frontend:
     name: Frontend JavaScript syntax

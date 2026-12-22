@@ -29,6 +29,8 @@ public class User {
     private boolean frenchVerified = false;
     @Column(nullable = false)
     private boolean suspended = false;
+    @Column(name = "must_change_password", nullable = false)
+    private boolean mustChangePassword = false;
     @Column(name = "suspension_reason", length = 500)
     private String suspensionReason;
     @Column(name = "created_at", nullable = false)
@@ -56,6 +58,8 @@ public class User {
     public void setPreferredLanguage(String v) { this.preferredLanguage = v; }
     public boolean isFrenchVerified() { return frenchVerified; }
     public void setFrenchVerified(boolean v) { this.frenchVerified = v; }
+    public boolean isMustChangePassword() { return mustChangePassword; }
+    public void setMustChangePassword(boolean v) { this.mustChangePassword = v; }
     public boolean isSuspended() { return suspended; }
     public void setSuspended(boolean v) { this.suspended = v; }
     public String getSuspensionReason() { return suspensionReason; }
