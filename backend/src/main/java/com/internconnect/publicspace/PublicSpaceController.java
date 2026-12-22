@@ -12,6 +12,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,12 +36,13 @@ public class PublicSpaceController {
     private final UserRepository userRepo;
     private final FileStorageService storage;
     private final NotificationService notifications;
+    private final JdbcTemplate jdbc;
 
     public PublicSpaceController(PostRepository postRepo, PostMediaRepository mediaRepo,
                                  CommentRepository commentRepo, LikeRepository likeRepo,
                                  ConnectionRepository connRepo, AppSettingRepository settingRepo,
                                  UserRepository userRepo, FileStorageService storage,
-                                 NotificationService notifications) {
+                                 NotificationService notifications, JdbcTemplate jdbc) {
         this.postRepo = postRepo;
         this.mediaRepo = mediaRepo;
         this.commentRepo = commentRepo;
@@ -50,6 +52,7 @@ public class PublicSpaceController {
         this.userRepo = userRepo;
         this.storage = storage;
         this.notifications = notifications;
+        this.jdbc = jdbc;
     }
 
     public record PostReq(@NotBlank String content, String visibility) {}
@@ -292,6 +295,13 @@ public class PublicSpaceController {
         m.put("likeCount", likeRepo.countByPostId(post.getId()));
         m.put("commentCount", commentRepo.countByPostIdAndDeletedFalse(post.getId()));
         m.put("likedByMe", viewerId != null && likeRepo.existsByPostIdAndUserId(post.getId(), viewerId));
+        long saveCount = jdbc.queryForObject("SELECT COUNT(*) FROM post_saves WHERE post_id = ?", Long.class, post.getId());
+        long shareCount = jdbc.queryForObject("SELECT COUNT(*) FROM post_shares WHERE post_id = ?", Long.class, post.getId());
+        m.put("saveCount", saveCount);
+        m.put("shareCount", shareCount);
+        m.put("savedByMe", viewerId != null && Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS(SELECT 1 FROM post_saves WHERE post_id = ? AND user_id = ?)",
+                Boolean.class, post.getId(), viewerId)));
         m.put("createdAt", post.getCreatedAt());
         return m;
     }
