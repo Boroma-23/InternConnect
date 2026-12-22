@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.*;
 
@@ -203,14 +203,20 @@ public class PublicSpaceController {
         long connections = connRepo.countForUser(userId);
         int t0Max = intSetting("public_space.tier0.max_connections", 0);
         int t0Lim = intSetting("public_space.tier0.daily_limit", 0);
-        int t1Max = intSetting("public_space.tier1.max_connections", 2);
+        int t1Max = intSetting("public_space.tier1.max_connections", 1);
         int t1Lim = intSetting("public_space.tier1.daily_limit", 1);
-        int t2Max = intSetting("public_space.tier2.max_connections", 10);
+        int t2Max = intSetting("public_space.tier2.max_connections", 5);
         int t2Lim = intSetting("public_space.tier2.daily_limit", 2);
-        int t3Lim = intSetting("public_space.tier3.daily_limit", -1);
+        int t3Max = intSetting("public_space.tier3.max_connections", 10);
+        int t3Lim = intSetting("public_space.tier3.daily_limit", 5);
+        int t4Lim = intSetting("public_space.tier4.daily_limit", -1);
 
-        int limit = connections <= t0Max ? t0Lim : connections <= t1Max ? t1Lim : connections <= t2Max ? t2Lim : t3Lim;
-        Instant dayStart = ZonedDateTime.now(ZoneOffset.UTC).toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant();
+        int limit = connections <= t0Max ? t0Lim
+                : connections <= t1Max ? t1Lim
+                : connections <= t2Max ? t2Lim
+                : connections <= t3Max ? t3Lim : t4Lim;
+        ZoneId quotaZone = ZoneId.of("Asia/Kolkata");
+        Instant dayStart = ZonedDateTime.now(quotaZone).toLocalDate().atStartOfDay(quotaZone).toInstant();
         long postsToday = postRepo.countByAuthorIdAndDeletedFalseAndCreatedAtAfter(userId, dayStart);
 
         Map<String, Object> m = new LinkedHashMap<>();
