@@ -2,7 +2,7 @@
 
 > **Last updated:** 2026-12-22  
 > **Current hardening branch:** `audit/hardening-and-integration-v2` (PR #2; draft; not merged)  
-> **Latest verified CI revision:** `c179ab62d33dff1aec915a9a9fbf27d5e1336f16` — both Java 17 Maven tests and frontend JS syntax checks passed. Later Public Space feed-query and pagination changes are awaiting CI.  
+> **Latest verified CI revision:** `c960b8a78447f866df5c42e5de78a6205192f3a7` — Java 17 Maven tests and frontend JS syntax checks passed. Recruiter review/interview UI changes are awaiting CI.  
 > **Important:** CI success verifies compilation/tests and JavaScript syntax only. It does not establish live PostgreSQL migration, SMTP delivery, Razorpay transactions/webhooks, browser E2E, or production deployment.
 
 > **Repository root:** `.` (portable local Git repository — no dependency on any AI coding agent or conversation history)  
@@ -59,8 +59,8 @@ This document is the single source of truth for what exists, what has actually b
 ## 2. Partially Implemented Features
 
 - **Email verification on signup:** `users.email_verified` column exists and `OtpService` supports email OTP, but a dedicated `/api/v1/auth/verify-email` token/OTP endpoint + UI flow for verifying a brand-new account email is not yet wired.
-- **Public Space UI completeness:** Backend supports editing/deleting posts (`PUT/DELETE /posts/{id}`) and nested comment replies (`parentCommentId`). The Public Space UI now includes feed pagination controls; own-post edit/delete controls and nested reply actions remain to be wired.
-- **Recruiter interview scheduling & resume preview UI:** Backend `PATCH /applications/{id}/status` accepts `interviewAt` and `interviewNotes` and returns `resumeSnapshotUrl`/`coverLetter`/`portfolioUrl`, while `pages/recruiter-dashboard.html` currently renders a status dropdown without an interview date/notes modal or candidate cover-letter drawer.
+- **Public Space UI completeness:** Backend supports editing/deleting posts (`PUT/DELETE /posts/{id}`) and nested comment replies (`parentCommentId`). The Public Space UI now includes feed pagination, own-post edit/delete actions, and nested reply submission.
+- **Recruiter applicant workflow:** Applicant review now displays cover letter, availability, portfolio and resume links, and includes interview date/time + notes saving through the existing status endpoint. Candidate review UI changes are awaiting CI and manual browser verification.
 - **Resume Builder multi-resume switcher:** Backend supports multiple saved resumes per student; frontend currently loads `list[0]`. Razorpay Checkout is loaded on both subscription and resume export pages.
 - **Multilingual coverage:** Core UI chrome/nav/auth/common strings (46 keys) are translated in all 6 languages; deep form labels, table headers, dashboard subtitles, and server validation error keys inside individual subpages are still English-only.
 - **Admin panel depth:** Backend/UI support analytics, user suspension, internship approval/rejection, report resolution, payments, and audit logs. Company verification toggle, refund initiation/tracking, and editing `app_settings` (Public Space quotas) from the UI are not yet added.
@@ -105,7 +105,7 @@ This document is the single source of truth for what exists, what has actually b
 | Secret scan prior to Git commit | **PASSED** | Zero real API keys, DB passwords, JWT secrets, or `.env` committed; `JwtService` fails fast if `JWT_SECRET` (< 32 bytes) is unset; `docker-compose.yml` requires `DB_PASSWORD` via `.env` |
 | GitHub Actions Maven tests (Java 17) | **PASSED** | Latest verified revision `737e5bbfd9f09a57d85a14d00981406d826cc3f3`; later commits still need CI completion |
 | Flyway migration vs PostgreSQL | **LOCAL STARTUP PASSED** | User confirmed Spring Boot started with local PostgreSQL after setting DB_PASSWORD and JWT_SECRET; verify Flyway V3 success in startup logs before release |
-| Local browser smoke checks | **PARTIAL** | Homepage, student registration, dashboard, profile save and persistence were manually observed by the user; marketplace, recruiter, social, resume, payment and admin workflows remain unverified |
+| Local browser smoke checks | **PARTIAL** | Homepage, student registration, dashboard, profile save and persistence were manually observed by the user; newer Public Space and recruiter UI changes await manual browser verification; marketplace, payment, and admin workflows remain unverified |
 | Live API + automated browser E2E tests | **NOT VERIFIED** | No full integration/E2E suite currently exists |
 
 ### Backend Test Files Present
