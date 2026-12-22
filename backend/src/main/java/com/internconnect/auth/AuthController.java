@@ -199,6 +199,7 @@ public class AuthController {
             throw ApiException.badRequest("Invalid verification challenge purpose.");
         }
         User user = userRepo.findById(ov.getUserId()).orElseThrow(() -> ApiException.unauthorized("User not found."));
+        if (user.isSuspended()) throw ApiException.forbidden("Your account is suspended. Please contact support.");
         String ua = http.getHeader("User-Agent") == null ? "" : http.getHeader("User-Agent");
         logLogin(user.getId(), user.getEmail(), http.getRemoteAddr(), isMobileAgent(ua) ? "MOBILE" : "DESKTOP", detectBrowser(ua), ua, true, false, "Verified via email OTP");
         audit.record(user.getId(), user.getEmail(), "CHROME_OTP_VERIFIED", "USER", String.valueOf(user.getId()), http.getRemoteAddr(), "Login completed");
@@ -209,9 +210,9 @@ public class AuthController {
     @Transactional
     public ApiResponse<Map<String, Object>> refresh(@Valid @RequestBody RefreshReq req, HttpServletRequest http) {
         String hash = CryptoUtil.sha256Hex(req.refreshToken());
-        Session old = sessionRepo.findByRefreshTokenHash(hash)
+        Session old = sessionRepo.findLockedByRefreshTokenHash(hash)
                 .orElseThrow(() -> ApiException.unauthorized("Invalid refresh token."));
-        if (old.isRevoked() || Instant.now().isAfter(old.getExpiresAt())) {
+        if (old.isRevoked() || !Instant.now().isBefore(old.getExpiresAt())) {
             throw ApiException.unauthorized("Refresh token expired or revoked.");
         }
         User user = userRepo.findById(old.getUserId()).orElseThrow(() -> ApiException.unauthorized("Account unavailable."));
