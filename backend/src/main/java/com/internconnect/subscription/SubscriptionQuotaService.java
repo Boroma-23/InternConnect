@@ -37,7 +37,9 @@ public class SubscriptionQuotaService {
         m.put("monthlyLimit", limit);
         m.put("usedThisMonth", used);
         m.put("canApply", canApply);
-        m.put("status", "ACTIVE");
+        m.put("status", subRepo.findTopByUserIdAndStatusOrderByCreatedAtDesc(userId, "ACTIVE")
+                .filter(s -> s.getEndsAt() != null && !Instant.now().isBefore(s.getEndsAt()))
+                .map(s -> "EXPIRED").orElse("ACTIVE"));
         return m;
     }
 
