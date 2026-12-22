@@ -157,7 +157,10 @@ public class PublicSpaceController {
     }
 
     @GetMapping("/posts/{id}/comments")
-    public ApiResponse<List<Map<String, Object>>> listComments(@PathVariable Long id) {
+    public ApiResponse<List<Map<String, Object>>> listComments(@PathVariable Long id,
+                                                                  @AuthenticationPrincipal AuthPrincipal p) {
+        Post post = postRepo.findById(id).orElseThrow(() -> ApiException.notFound("Post not found."));
+        if (!canViewPost(post, p)) throw ApiException.notFound("Post not found.");
         List<Map<String, Object>> list = commentRepo.findByPostIdAndDeletedFalseOrderByCreatedAtAsc(id).stream().map(c -> {
             User author = userRepo.findById(c.getAuthorId()).orElse(null);
             Map<String, Object> m = new LinkedHashMap<>();
@@ -177,6 +180,14 @@ public class PublicSpaceController {
     @Transactional
     public ApiResponse<Comment> addComment(@AuthenticationPrincipal AuthPrincipal p, @PathVariable Long id, @Valid @RequestBody CommentReq req) {
         Post post = postRepo.findById(id).orElseThrow(() -> ApiException.notFound("Post not found."));
+        if (!canViewPost(post, p) || post.isDeleted()) throw ApiException.notFound("Post not found.");
+        if (req.parentCommentId() != null) {
+            Comment parent = commentRepo.findById(req.parentCommentId())
+                    .orElseThrow(() -> ApiException.badRequest("Parent comment not found."));
+            if (!parent.getPostId().equals(id) || parent.isDeleted()) {
+                throw ApiException.badRequest("Parent comment must belong to this post and be active.");
+            }
+        }
         Comment c = new Comment();
         c.setPostId(id);
         c.setAuthorId(p.userId());
@@ -187,6 +198,14 @@ public class PublicSpaceController {
             notifications.notify(post.getAuthorId(), "SOCIAL", "New Comment", "Someone commented on your Public Space post.");
         }
         return ApiResponse.ok("Comment posted.", c);
+    }
+
+    private boolean canViewPost(Post post, AuthPrincipal viewer) {
+        if (post.isDeleted()) return false;
+        if ("PUBLIC".equals(post.getVisibility())) return true;
+        return viewer != null && (post.getAuthorId().equals(viewer.userId())
+                || viewer.role() == User.Role.ADMIN
+                || connectedSet(viewer.userId()).contains(post.getAuthorId()));
     }
 
     private void enforcePostingQuota(Long userId) {
