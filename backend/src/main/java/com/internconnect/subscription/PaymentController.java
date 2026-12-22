@@ -6,6 +6,7 @@ import com.internconnect.common.ApiException;
 import com.internconnect.common.ApiResponse;
 import com.internconnect.common.AuditService;
 import com.internconnect.common.PageResponse;
+import com.internconnect.common.CryptoUtil;
 import com.internconnect.config.JwtAuthFilter.AuthPrincipal;
 import com.internconnect.notification.NotificationService;
 import jakarta.validation.Valid;
@@ -89,7 +90,7 @@ public class PaymentController {
         if (!razorpay.verifyWebhookSignature(rawPayload, sig)) {
             throw ApiException.unauthorized("Invalid webhook signature.");
         }
-        String evtId = eventId != null && !eventId.isBlank() ? eventId : String.valueOf(rawPayload.hashCode());
+        String evtId = eventId != null && !eventId.isBlank() ? eventId : CryptoUtil.sha256Hex(rawPayload);
         if (webhookRepo.existsByEventId(evtId)) {
             return ApiResponse.ok(Map.of("duplicate", true));
         }
