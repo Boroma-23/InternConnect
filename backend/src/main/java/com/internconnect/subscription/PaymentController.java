@@ -68,9 +68,7 @@ public class PaymentController {
         if (!pay.getUserId().equals(p.userId())) throw ApiException.forbidden("Access denied.");
 
         if (!razorpay.verifyPaymentSignature(req.razorpay_order_id(), req.razorpay_payment_id(), req.razorpay_signature())) {
-            pay.setStatus("FAILED");
-            pay.setFailureReason("Signature verification failed");
-            paymentRepo.save(pay);
+            // Do not mutate the order on untrusted client input; otherwise a forged request can deny service.
             throw ApiException.unauthorized("Payment signature verification failed.");
         }
 
