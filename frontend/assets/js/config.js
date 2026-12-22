@@ -9,7 +9,7 @@ window.INTERNCONNECT_CONFIG = {
       return window.location.protocol + '//' + (window.location.hostname || 'localhost') + ':8080/api/v1';
     }
     // Default: same origin. frontend/dev-server.mjs (or Nginx in production) proxies /api to Spring Boot.
-    return window.location.origin + '/api/v1';
+    return 'https://internconnect-api-qnqz.onrender.com/api/v1';
   })(),
   SUPPORTED_LANGUAGES: [
     { code: 'en', label: 'English', otpRequired: false },
