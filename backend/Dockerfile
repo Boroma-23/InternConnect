@@ -3,7 +3,7 @@ FROM maven:3.9.9-eclipse-temurin-17 AS build
 WORKDIR /workspace
 COPY pom.xml .
 COPY src ./src
-RUN mvn -B -DskipTests package
+RUN for attempt in 1 2 3 4 5; do mvn -B -DskipTests package && exit 0; echo "Maven Central request failed (attempt ${attempt}/5); retrying shortly..."; sleep $((attempt * 15)); done; exit 1
 
 FROM eclipse-temurin:17-jre
 WORKDIR /app
