@@ -5,6 +5,7 @@ import com.internconnect.common.ApiResponse;
 import com.internconnect.common.AuditService;
 import com.internconnect.common.CryptoUtil;
 import com.internconnect.config.AppProperties;
+import com.internconnect.config.JwtAuthFilter.AuthPrincipal;
 import com.internconnect.config.JwtService;
 import com.internconnect.notification.NotificationService;
 import com.internconnect.profile.*;
@@ -17,10 +18,12 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
+import java.security.SecureRandom;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
@@ -80,7 +83,8 @@ public class AuthController {
     public record VerifyOtpLoginReq(@NotBlank String challengeId, @NotBlank String otp) {}
     public record RefreshReq(@NotBlank String refreshToken) {}
     public record RecoveryRequest(@NotBlank String identifier) {}
-    public record RecoveryReset(@NotBlank String identifier, @NotBlank String otp, @NotBlank @Size(min = 8) String newPassword) {}
+    public record RecoveryReset(@NotBlank String identifier, @NotBlank String otp) {}
+    public record ChangePasswordReq(@NotBlank String currentPassword, @NotBlank @Size(min = 8, max = 100) String newPassword) {}
 
     @PostMapping("/register")
     @Transactional
@@ -265,18 +269,50 @@ public class AuthController {
     public ApiResponse<Void> resetPassword(@Valid @RequestBody RecoveryReset req, HttpServletRequest http) {
         OtpVerification ov = otpService.verifyLatest(req.identifier(), "PASSWORD_RECOVERY", req.otp());
         User user = userRepo.findById(ov.getUserId()).orElseThrow(() -> ApiException.badRequest("Recovery request invalid."));
-        if (!req.newPassword().matches("^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).{8,}$")) {
+        String temporaryPassword = generateTemporaryPassword(16);
+        user.setPasswordHash(passwordEncoder.encode(temporaryPassword));
+        user.setMustChangePassword(true);
+        userRepo.save(user);
+        sessionRepo.findByUserIdOrderByCreatedAtDesc(user.getId()).forEach(s -> { s.setRevoked(true); sessionRepo.save(s); });
+        notifications.notifyAndEmail(user.getId(), user.getEmail(), "SECURITY", "Your temporary InternConnect password",
+                "Your password was reset. Temporary password: " + temporaryPassword
+                        + "\\nSign in and change this password immediately. All previous sessions have been revoked.");
+        audit.record(user.getId(), user.getEmail(), "PASSWORD_RESET", "USER", String.valueOf(user.getId()),
+                http.getRemoteAddr(), "Temporary password issued; change required at next sign-in");
+        return ApiResponse.ok("If the recovery code was valid, a temporary password has been sent to your registered email.", null);
+    }
+
+    @PostMapping("/password/change")
+    @Transactional
+    public ApiResponse<Void> changePassword(@AuthenticationPrincipal AuthPrincipal principal,
+                                            @Valid @RequestBody ChangePasswordReq req,
+                                            HttpServletRequest http) {
+        User user = userRepo.findById(principal.userId())
+                .orElseThrow(() -> ApiException.unauthorized("Account unavailable."));
+        if (!passwordEncoder.matches(req.currentPassword(), user.getPasswordHash())) {
+            throw ApiException.unauthorized("Current password is incorrect.");
+        }
+        if (!req.newPassword().matches("^(?=.*[a-z])(?=.*[A-Z])(?=.*\\\\d).{8,}$")) {
             throw ApiException.badRequest("Password must contain uppercase, lowercase, and numeric characters (min 8 chars).");
         }
+        if (passwordEncoder.matches(req.newPassword(), user.getPasswordHash())) {
+            throw ApiException.badRequest("Choose a password different from your current password.");
+        }
         user.setPasswordHash(passwordEncoder.encode(req.newPassword()));
+        user.setMustChangePassword(false);
         userRepo.save(user);
-        // Revoke all existing sessions on password reset
-        sessionRepo.findByUserIdOrderByCreatedAtDesc(user.getId()).forEach(s -> { s.setRevoked(true); sessionRepo.save(s); });
-        notifications.notifyAndEmail(user.getId(), user.getEmail(), "SECURITY", "Password Changed",
-                "Your password was reset via account recovery and all active sessions were revoked.");
-        audit.record(user.getId(), user.getEmail(), "PASSWORD_RESET", "USER", String.valueOf(user.getId()),
-                http.getRemoteAddr(), "Sessions revoked");
-        return ApiResponse.ok("Password reset successful.", null);
+        audit.record(user.getId(), user.getEmail(), "PASSWORD_CHANGED", "USER", String.valueOf(user.getId()),
+                http.getRemoteAddr(), "Password changed after authenticated verification");
+        return ApiResponse.ok("Password changed successfully.", null);
+    }
+
+    private static final SecureRandom PASSWORD_RANDOM = new SecureRandom();
+    private static final char[] PASSWORD_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz".toCharArray();
+
+    private String generateTemporaryPassword(int length) {
+        StringBuilder value = new StringBuilder(length);
+        for (int i = 0; i < length; i++) value.append(PASSWORD_ALPHABET[PASSWORD_RANDOM.nextInt(PASSWORD_ALPHABET.length)]);
+        return value.toString();
     }
 
     private Map<String, Object> issueSession(User user, HttpServletRequest http) {
@@ -303,6 +339,7 @@ public class AuthController {
         u.put("preferredLanguage", user.getPreferredLanguage());
         u.put("frenchVerified", user.isFrenchVerified());
         u.put("emailVerified", user.isEmailVerified());
+        u.put("mustChangePassword", user.isMustChangePassword());
 
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("accessToken", access);
