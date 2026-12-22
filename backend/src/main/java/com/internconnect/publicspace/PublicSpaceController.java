@@ -210,6 +210,9 @@ public class PublicSpaceController {
     }
 
     private void enforcePostingQuota(Long userId) {
+        // Serialize writes per user so parallel requests cannot both pass the daily quota check.
+        userRepo.findLockedById(userId)
+                .orElseThrow(() -> ApiException.unauthorized("Account unavailable."));
         Map<String, Object> q = computeQuota(userId);
         int limit = ((Number) q.get("dailyLimit")).intValue();
         long used = ((Number) q.get("postsToday")).longValue();
