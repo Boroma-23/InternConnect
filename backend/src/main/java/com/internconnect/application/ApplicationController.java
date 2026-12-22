@@ -66,6 +66,9 @@ public class ApplicationController {
     @PreAuthorize("hasRole('STUDENT')")
     @Transactional
     public ApiResponse<Map<String, Object>> apply(@AuthenticationPrincipal AuthPrincipal p, @Valid @RequestBody ApplyReq req) {
+        // Serialize applications for this student so concurrent requests cannot exceed the monthly plan quota.
+        userRepo.findLockedById(p.userId())
+                .orElseThrow(() -> ApiException.unauthorized("Student account unavailable."));
         Internship listing = internshipRepo.findById(req.internshipId())
                 .orElseThrow(() -> ApiException.notFound("Internship not found."));
         if (!"ACTIVE".equals(listing.getStatus())) {
