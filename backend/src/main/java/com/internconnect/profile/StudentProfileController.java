@@ -80,12 +80,12 @@ public class StudentProfileController {
     private void validateLink(String value, String field) {
         if (value == null || value.isBlank()) return;
         String v = value.trim();
-        if (v.length() > 500 || v.startsWith("//") || v.contains("\\\\")
+        if (v.length() > 500 || v.startsWith("//") || v.contains("\\")
                 || v.chars().anyMatch(ch -> ch < 0x20 || ch == 0x7f)) {
             throw ApiException.badRequest("Invalid " + field + ".");
         }
         if (v.startsWith("/")) {
-            if (!v.startsWith("/api/v1/files/")) throw ApiException.badRequest("Invalid " + field + ".");
+            if (!v.matches("/api/v1/files/(posts|public-space|avatars|companies)/[A-Za-z0-9._-]+")) throw ApiException.badRequest("Invalid " + field + ".");
             return;
         }
         try {
