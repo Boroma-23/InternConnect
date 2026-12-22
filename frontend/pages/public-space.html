@@ -124,7 +124,10 @@
                   <div class="text-xs text-muted">${IC_UI.escapeHtml(IC_UI.formatDate(p.createdAt))} &middot; ${IC_UI.prettyEnum(p.visibility)}</div>
                 </div>
               </div>
-              <button type="button" class="btn btn-ghost btn-sm" data-report-post="${p.id}" title="Report post">${IC_ICONS.svg('flag', 14)}</button>
+              <span class="flex items-center gap-1">
+                ${Number(IC_API.getUser()?.id) === Number(p.authorId) ? `<button type="button" class="btn btn-ghost btn-sm" data-edit-post="${p.id}">Edit</button><button type="button" class="btn btn-ghost btn-sm" data-delete-post="${p.id}">Delete</button>` : ''}
+                <button type="button" class="btn btn-ghost btn-sm" data-report-post="${p.id}" title="Report post">${IC_ICONS.svg('flag', 14)}</button>
+              </span>
             </div>
             <p style="white-space:pre-line">${IC_UI.escapeHtml(p.content)}</p>
             ${(p.media && p.media.length) ? `<div class="post-media-grid">${p.media.map((m) => m.mediaType === 'VIDEO' ? `<video controls src="${IC_UI.escapeHtml(m.url)}"></video>` : `<img src="${IC_UI.escapeHtml(m.url)}" alt="Post attachment" />`).join('')}</div>` : ''}
@@ -139,6 +142,26 @@
         el.querySelectorAll('[data-like]').forEach((b) => b.addEventListener('click', async () => {
           try { await IC_API.post(`/public-space/posts/${b.dataset.like}/like`, {}); loadFeed(); }
           catch (err) { IC_UI.toast(err.message, 'error'); }
+        }));
+        el.querySelectorAll('[data-edit-post]').forEach((b) => b.addEventListener('click', async () => {
+          const article = b.closest('[data-post-id]');
+          const paragraph = article?.querySelector('p');
+          const updated = window.prompt('Edit your post', paragraph?.textContent || '');
+          if (updated === null || !updated.trim()) return;
+          try {
+            await IC_API.put(`/public-space/posts/${b.dataset.editPost}`, { content: updated.trim() });
+            IC_UI.toast('Post updated.', 'success');
+            loadFeed();
+          } catch (err) { IC_UI.toast(err.message, 'error'); }
+        }));
+        el.querySelectorAll('[data-delete-post]').forEach((b) => b.addEventListener('click', async () => {
+          if (!window.confirm('Delete this post? This cannot be undone.')) return;
+          try {
+            await IC_API.del(`/public-space/posts/${b.dataset.deletePost}`);
+            IC_UI.toast('Post deleted.', 'success');
+            loadFeed();
+            loadQuota();
+          } catch (err) { IC_UI.toast(err.message, 'error'); }
         }));
         el.querySelectorAll('[data-report-post]').forEach((b) => b.addEventListener('click', () => {
           const modal = IC_UI.openModal({
@@ -188,9 +211,10 @@
         box.innerHTML = `
           <div class="flex-col gap-2 mb-2">
             ${(comments || []).map((c) => `
-              <div class="comment-item">
+              <div class="comment-item" style="${c.parentCommentId ? 'margin-left:22px' : ''}">
                 <div class="text-xs font-semibold">${IC_UI.escapeHtml(c.authorName)}</div>
                 <div class="text-sm">${IC_UI.escapeHtml(c.content)}</div>
+                <button type="button" class="btn btn-ghost btn-sm" data-reply-comment="${c.id}">Reply</button>
               </div>
             `).join('') || '<div class="text-xs text-muted">No comments yet.</div>'}
           </div>
@@ -199,11 +223,18 @@
             <button class="btn btn-primary btn-sm" type="submit">Reply</button>
           </form>
         `;
+        box.querySelectorAll('[data-reply-comment]').forEach((button) => button.addEventListener('click', () => {
+          const form = box.querySelector('[data-add-comment]');
+          form.dataset.parentCommentId = button.dataset.replyComment;
+          form.querySelector('input').focus();
+          form.querySelector('input').placeholder = 'Write a reply...';
+        }));
         box.querySelector('[data-add-comment]').addEventListener('submit', async (e) => {
           e.preventDefault();
           const input = e.target.querySelector('input');
           try {
-            await IC_API.post(`/public-space/posts/${postId}/comments`, { content: input.value.trim() });
+            const parentCommentId = e.target.dataset.parentCommentId ? Number(e.target.dataset.parentCommentId) : null;
+            await IC_API.post(`/public-space/posts/${postId}/comments`, { content: input.value.trim(), parentCommentId });
             toggleComments(postId);
             toggleComments(postId);
           } catch (err) { IC_UI.toast(err.message, 'error'); }
