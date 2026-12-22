@@ -4,6 +4,8 @@ import com.internconnect.auth.User;
 import com.internconnect.auth.UserRepository;
 import com.internconnect.common.ApiException;
 import com.internconnect.common.ApiResponse;
+import com.internconnect.common.FileStorageService;
+import org.springframework.web.multipart.MultipartFile;
 import com.internconnect.config.JwtAuthFilter.AuthPrincipal;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -18,6 +20,7 @@ import java.util.Map;
 public class StudentProfileController {
     private final UserRepository userRepo;
     private final StudentProfileRepository profileRepo;
+    private final FileStorageService storage;
 
     public StudentProfileController(UserRepository userRepo, StudentProfileRepository profileRepo) {
         this.userRepo = userRepo;
@@ -41,6 +44,34 @@ public class StudentProfileController {
             return profileRepo.save(np);
         });
         return ApiResponse.ok(toMap(u, sp));
+    }
+
+    @PostMapping(value = "/profile/resume", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('STUDENT')")
+    @Transactional
+    public ApiResponse<Map<String, Object>> uploadResume(@AuthenticationPrincipal AuthPrincipal p,
+                                                          @RequestParam("file") MultipartFile file) {
+        if (file == null || file.isEmpty()) throw ApiException.badRequest("Choose a PDF resume to upload.");
+        String original = file.getOriginalFilename() == null ? "" : file.getOriginalFilename().toLowerCase(java.util.Locale.ROOT);
+        if (!original.endsWith(".pdf") || (file.getContentType() != null
+                && !file.getContentType().equalsIgnoreCase("application/pdf")
+                && !file.getContentType().equalsIgnoreCase("application/octet-stream"))) {
+            throw ApiException.badRequest("Resume upload must be a PDF file.");
+        }
+        FileStorageService.StoredFile stored = storage.store(file, "resumes-private");
+        StudentProfile profile = profileRepo.findById(p.userId()).orElseGet(() -> {
+            StudentProfile created = new StudentProfile();
+            created.setUserId(p.userId());
+            return created;
+        });
+        String url = "/api/v1/files/private/resumes/" + stored.fileName();
+        profile.setResumeUrl(url);
+        profileRepo.save(profile);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("resumeUrl", url);
+        result.put("fileName", stored.fileName());
+        result.put("sizeBytes", stored.sizeBytes());
+        return ApiResponse.ok("Resume uploaded securely.", result);
     }
 
     @PutMapping("/profile")
