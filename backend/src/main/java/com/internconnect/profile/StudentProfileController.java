@@ -22,9 +22,10 @@ public class StudentProfileController {
     private final StudentProfileRepository profileRepo;
     private final FileStorageService storage;
 
-    public StudentProfileController(UserRepository userRepo, StudentProfileRepository profileRepo) {
+    public StudentProfileController(UserRepository userRepo, StudentProfileRepository profileRepo, FileStorageService storage) {
         this.userRepo = userRepo;
         this.profileRepo = profileRepo;
+        this.storage = storage;
     }
 
     public record ProfileReq(
