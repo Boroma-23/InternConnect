@@ -63,18 +63,19 @@ public class OtpService {
         return saved;
     }
 
-    @Transactional
+    // Failed attempts must commit; otherwise the exception rolls back the counter and permits unlimited guesses.
+    @Transactional(noRollbackFor = ApiException.class)
     public OtpVerification verifyByChallenge(String challengeId, String code) {
-        OtpVerification ov = repo.findByChallengeId(challengeId)
+        OtpVerification ov = repo.findLockedByChallengeId(challengeId)
                 .orElseThrow(() -> ApiException.unauthorized("Invalid or expired verification challenge."));
         validateAndConsume(ov, code);
         return ov;
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = ApiException.class)
     public OtpVerification verifyLatest(String target, String purpose, String code) {
         String normalized = target.trim().toLowerCase();
-        OtpVerification ov = repo.findTopByTargetAndPurposeOrderByCreatedAtDesc(normalized, purpose)
+        OtpVerification ov = repo.findLatestLocked(normalized, purpose)
                 .orElseThrow(() -> ApiException.badRequest("No active OTP found. Please request a new code."));
         validateAndConsume(ov, code);
         return ov;
