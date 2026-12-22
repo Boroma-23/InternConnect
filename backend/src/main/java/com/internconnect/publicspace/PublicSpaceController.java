@@ -67,15 +67,19 @@ public class PublicSpaceController {
             @RequestParam(defaultValue = "10") int size
     ) {
         PageRequest pr = PageRequest.of(Math.max(0, page), Math.min(50, Math.max(1, size)));
-        Page<Post> pg = (p == null)
-                ? postRepo.findByDeletedFalseAndVisibilityOrderByCreatedAtDesc("PUBLIC", pr)
-                : postRepo.findByDeletedFalseOrderByCreatedAtDesc(pr);
         Long viewerId = p != null ? p.userId() : null;
-        Set<Long> connectedIds = viewerId != null ? connectedSet(viewerId) : Set.of();
+        Page<Post> pg;
+        if (p == null) {
+            pg = postRepo.findByDeletedFalseAndVisibilityOrderByCreatedAtDesc("PUBLIC", pr);
+        } else if (p.role() == User.Role.ADMIN) {
+            pg = postRepo.findByDeletedFalseOrderByCreatedAtDesc(pr);
+        } else {
+            Set<Long> visibleAuthorIds = connectedSet(viewerId);
+            visibleAuthorIds.add(viewerId);
+            pg = postRepo.findVisibleToAuthors(visibleAuthorIds, pr);
+        }
 
         List<Map<String, Object>> dtos = pg.getContent().stream()
-                .filter(post -> "PUBLIC".equals(post.getVisibility())
-                        || (viewerId != null && (post.getAuthorId().equals(viewerId) || connectedIds.contains(post.getAuthorId()) || p.role() == User.Role.ADMIN)))
                 .map(post -> toPostDto(post, viewerId))
                 .toList();
         return ApiResponse.ok(new PageResponse<>(dtos, pg.getNumber(), pg.getSize(), pg.getTotalElements(), pg.getTotalPages(), pg.isLast()));
