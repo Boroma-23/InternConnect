@@ -63,7 +63,7 @@ public class PaymentController {
     @PostMapping("/verify")
     @Transactional
     public ApiResponse<Payment> verify(@AuthenticationPrincipal AuthPrincipal p, @Valid @RequestBody VerifyReq req) {
-        Payment pay = paymentRepo.findByRazorpayOrderId(req.razorpay_order_id())
+        Payment pay = paymentRepo.findLockedByRazorpayOrderId(req.razorpay_order_id())
                 .orElseThrow(() -> ApiException.notFound("Payment order not found."));
         if (!pay.getUserId().equals(p.userId())) throw ApiException.forbidden("Access denied.");
 
@@ -110,7 +110,7 @@ public class PaymentController {
         String paymentId = entity.path("id").asText(null);
 
         if (orderId != null) {
-            paymentRepo.findByRazorpayOrderId(orderId).ifPresent(pay -> {
+            paymentRepo.findLockedByRazorpayOrderId(orderId).ifPresent(pay -> {
                 if ("payment.captured".equals(eventType)
                         && "captured".equalsIgnoreCase(entity.path("status").asText())
                         && entity.path("amount").asInt(-1) == pay.getAmountPaise()
