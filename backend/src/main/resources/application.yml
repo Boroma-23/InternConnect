@@ -23,7 +23,10 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
-    baseline-on-migrate: false
+    # The managed Neon database was provisioned from the reviewed V1-V3 SQL.
+    # Baseline a pre-existing schema at V3; fresh empty databases still run all migrations.
+    baseline-on-migrate: true
+    baseline-version: 3
   mail:
     host: ${SMTP_HOST:localhost}
     port: ${SMTP_PORT:1025}
