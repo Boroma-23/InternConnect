@@ -19,6 +19,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
@@ -26,6 +27,7 @@ import java.util.*;
 
 @RestController
 @RequestMapping("/api/v1/resumes")
+@PreAuthorize("hasRole('STUDENT')")
 public class ResumeController {
     private final ResumeRepository resumeRepo;
     private final ResumeSectionRepository sectionRepo;
@@ -63,6 +65,17 @@ public class ResumeController {
     @PostMapping
     @Transactional
     public ApiResponse<Map<String, Object>> save(@AuthenticationPrincipal AuthPrincipal p, @Valid @RequestBody SaveResumeReq req) {
+        if (req.sections() != null) {
+            if (req.sections().size() > 20) throw ApiException.badRequest("A resume may contain at most 20 sections.");
+            for (Map.Entry<String, String> entry : req.sections().entrySet()) {
+                if (entry.getKey() == null || !entry.getKey().matches("[A-Za-z][A-Za-z0-9_-]{0,49}")) {
+                    throw ApiException.badRequest("Invalid resume section key.");
+                }
+                if (entry.getValue() != null && entry.getValue().length() > 20000) {
+                    throw ApiException.badRequest("Resume section content exceeds the 20,000 character limit.");
+                }
+            }
+        }
         Resume r;
         if (req.id() != null) {
             r = resumeRepo.findById(req.id()).orElseThrow(() -> ApiException.notFound("Resume not found."));
