@@ -26,7 +26,7 @@ For the first administrator, set `BOOTSTRAP_ADMIN_EMAIL` and a strong one-time `
 Set `MAIL_ENABLED=true` only after a verified sender is configured. For Resend SMTP use host `smtp.resend.com`, port 465, username `resend`, and the API key as SMTP password. Set `MAIL_FROM` to a verified sender address. The application must not be considered OTP-ready while mail delivery is disabled.
 
 ## Razorpay
-Use Test Mode keys initially. Configure a webhook URL ending in `/api/v1/payments/webhook` and subscribe to `payment.captured` and `payment.failed`. Store the webhook secret separately from the API key secret. Verify order amount/currency, payment signature and captured status in test transactions before considering live mode. Do not enable live payments without explicit account-owner approval and KYC.
+Order creation is restricted in application code to 05:00–11:45 Asia/Kolkata; webhook delivery and verification remain available outside that window. Use Test Mode keys initially. Configure a webhook URL ending in `/api/v1/payments/webhook` and subscribe to `payment.captured` and `payment.failed`. Store the webhook secret separately from the API key secret. Verify order amount/currency, payment signature and captured status in test transactions before considering live mode. Do not enable live payments without explicit account-owner approval and KYC.
 
 ## Security checklist
 - Generate a unique JWT secret (at least 32 random bytes) and store it only in provider secrets.
