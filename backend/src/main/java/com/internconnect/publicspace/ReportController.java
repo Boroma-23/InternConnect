@@ -42,6 +42,9 @@ public class ReportController {
         } else {
             throw ApiException.badRequest("Report targetType must be POST or USER.");
         }
+        if (repo.existsByReporterIdAndTargetTypeAndTargetIdAndStatus(p.userId(), targetType, req.targetId(), "OPEN")) {
+            throw ApiException.conflict("You already have an open report for this target.");
+        }
         r.setReporterId(p.userId());
         r.setTargetType(targetType);
         r.setTargetId(req.targetId());
