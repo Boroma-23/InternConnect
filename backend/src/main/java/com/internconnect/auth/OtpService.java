@@ -58,7 +58,9 @@ public class OtpService {
                 + "\nThis code expires in " + props.getSecurity().getOtpTtlMinutes() + " minutes."
                 + "\nIf you did not request this, please secure your account immediately.";
         if (normalized.contains("@")) {
-            mailService.sendEmail(normalized, emailSubject, body);
+            if (!mailService.sendEmail(normalized, emailSubject, body)) {
+                throw ApiException.unavailable("Email delivery is currently unavailable. Please try again later.");
+            }
         }
         return saved;
     }
