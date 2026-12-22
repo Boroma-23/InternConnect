@@ -276,7 +276,7 @@ public class AuthController {
         sessionRepo.findByUserIdOrderByCreatedAtDesc(user.getId()).forEach(s -> { s.setRevoked(true); sessionRepo.save(s); });
         notifications.notifyAndEmail(user.getId(), user.getEmail(), "SECURITY", "Your temporary InternConnect password",
                 "Your password was reset. Temporary password: " + temporaryPassword
-                        + "\\nSign in and change this password immediately. All previous sessions have been revoked.");
+                        + "\nSign in and change this password immediately. All previous sessions have been revoked.");
         audit.record(user.getId(), user.getEmail(), "PASSWORD_RESET", "USER", String.valueOf(user.getId()),
                 http.getRemoteAddr(), "Temporary password issued; change required at next sign-in");
         return ApiResponse.ok("If the recovery code was valid, a temporary password has been sent to your registered email.", null);
@@ -292,7 +292,7 @@ public class AuthController {
         if (!passwordEncoder.matches(req.currentPassword(), user.getPasswordHash())) {
             throw ApiException.unauthorized("Current password is incorrect.");
         }
-        if (!req.newPassword().matches("^(?=.*[a-z])(?=.*[A-Z])(?=.*\\\\d).{8,}$")) {
+        if (!req.newPassword().matches("^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).{8,}$")) {
             throw ApiException.badRequest("Password must contain uppercase, lowercase, and numeric characters (min 8 chars).");
         }
         if (passwordEncoder.matches(req.newPassword(), user.getPasswordHash())) {
