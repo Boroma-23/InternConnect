@@ -33,8 +33,21 @@ public class SecurityController {
     }
 
     @GetMapping("/sessions")
-    public ApiResponse<List<Session>> sessions(@AuthenticationPrincipal AuthPrincipal p) {
-        return ApiResponse.ok(sessionRepo.findByUserIdOrderByCreatedAtDesc(p.userId()));
+    public ApiResponse<List<java.util.Map<String, Object>>> sessions(@AuthenticationPrincipal AuthPrincipal p) {
+        List<java.util.Map<String, Object>> safe = sessionRepo.findByUserIdOrderByCreatedAtDesc(p.userId()).stream().map(s -> {
+            java.util.Map<String, Object> row = new java.util.LinkedHashMap<>();
+            row.put("id", s.getId());
+            row.put("deviceType", s.getDeviceType());
+            row.put("userAgent", s.getUserAgent());
+            row.put("ipAddress", s.getIpAddress());
+            row.put("revoked", s.isRevoked());
+            row.put("expiresAt", s.getExpiresAt());
+            row.put("lastSeenAt", s.getLastSeenAt());
+            row.put("createdAt", s.getCreatedAt());
+            row.put("current", s.getId().equals(p.sessionId()));
+            return row;
+        }).toList();
+        return ApiResponse.ok(safe);
     }
 
     @PostMapping("/sessions/logout-others")
