@@ -5,9 +5,11 @@ spring:
   application:
     name: internconnect-backend
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:internconnect}
-    username: ${DB_USERNAME:internconnect}
-    password: ${DB_PASSWORD:}
+    # Prefer a complete JDBC URL for managed providers such as Neon. Keep local
+    # component-based defaults for developer machines.
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:internconnect}}
+    username: ${SPRING_DATASOURCE_USERNAME:${DB_USERNAME:internconnect}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASSWORD:}}
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
