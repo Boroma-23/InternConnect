@@ -74,6 +74,10 @@ public class PaymentController {
             throw ApiException.unauthorized("Payment signature verification failed.");
         }
 
+        if (!razorpay.verifyCapturedPayment(req.razorpay_payment_id(), pay.getRazorpayOrderId(),
+                pay.getAmountPaise(), pay.getCurrency())) {
+            throw ApiException.conflict("Razorpay has not confirmed a captured payment matching this order and amount.");
+        }
         captureAndActivate(pay, req.razorpay_payment_id(), req.razorpay_signature());
         audit.record(p.userId(), p.email(), "PAYMENT_VERIFIED", "PAYMENT", String.valueOf(pay.getId()), null,
                 "Purpose=" + pay.getPurpose() + " Order=" + pay.getRazorpayOrderId());
@@ -109,7 +113,10 @@ public class PaymentController {
 
         if (orderId != null) {
             paymentRepo.findByRazorpayOrderId(orderId).ifPresent(pay -> {
-                if ("payment.captured".equals(eventType)) {
+                if ("payment.captured".equals(eventType)
+                        && "captured".equalsIgnoreCase(entity.path("status").asText())
+                        && entity.path("amount").asInt(-1) == pay.getAmountPaise()
+                        && pay.getCurrency().equalsIgnoreCase(entity.path("currency").asText())) {
                     captureAndActivate(pay, paymentId, sig);
                 } else if ("payment.failed".equals(eventType) && !"CAPTURED".equals(pay.getStatus())) {
                     pay.setStatus("FAILED");
