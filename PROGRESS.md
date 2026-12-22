@@ -152,3 +152,49 @@ The source branch has received security and payment hardening, but the following
    - Spring Boot MockMvc integration tests (using H2 or Testcontainers PostgreSQL) covering auth, OTP expiry, Chrome OTP challenge, mobile IST window, RBAC, CRUD, filters, duplicate application prevention, quotas, Razorpay HMAC & webhook idempotency, resume export gating, Public Space quota enforcement, and admin endpoints.
    - Frontend responsive & workflow E2E tests (Playwright).
 7. **Update `PROGRESS.md` and commit each verified milestone.**
+
+
+---
+
+## 7. Release Audit Update — 2026-12-23
+
+This section supersedes older checklist statements above where later pull requests have already implemented the item. The repository currently has multiple open, parallel pull requests; their changes are **not one combined release candidate** until the branches are reconciled and merged in a deliberate order.
+
+### Current GitHub change sets
+
+| PR | Branch | Current status | Scope / evidence |
+|---|---|---|---|
+| [#2](https://github.com/Boroma-23/InternConnect/pull/2) | `audit/hardening-and-integration-v2` | Open, not merged | OTP/session locking, email verification API/UI, visibility filtering, feed improvements, recruiter applicant review, payment server verification, webhook idempotency and expiry quota handling. CI passed on head `f9b43fcfc93533a6b720836109ec791c392954b6`. |
+| [#4](https://github.com/Boroma-23/InternConnect/pull/4) | `release/production-readiness-work` | Open, not merged | Subscription expiry scheduler, private resume storage and authorization, PDF validation, safe profile links, application withdrawal guard, stale resume-section cleanup. CI passed on head `4ee7866954f079d4f5aef2891f87bd1541158f53`. |
+| [#5](https://github.com/Boroma-23/InternConnect/pull/5) | `release/autonomous-completion` | Open draft, not merged | Docker/Render setup, managed-Postgres/Flyway configuration, OTP fail-closed behaviour, forced password-change flow, Public Space saves/shares and report constraints. CI passed on head `98b6e459e6a9489b4b047c74b239be39d23d4ba2`. |
+| [#6](https://github.com/Boroma-23/InternConnect/pull/6) | `integration/phase1-checkpoint` | Open draft, not merged | Phase 1 OTP/email delivery hardening and V7 migration. CI passed on head `72b7ecf664439e93d0cec11ea9a10cc70774767e`; V7 still needs disposable-PostgreSQL validation and schema review. |
+
+PR #3 is already merged into `main` and is the baseline for the later open PRs. PR #2, #4, #5 and #6 are separate change sets with overlapping concerns and different base commits. Do not merge them blindly or assume one PR includes another.
+
+### Verification confirmed during this audit
+
+- GitHub Actions `InternConnect CI` completed successfully for the four head commits listed above. The workflow covers Java 17 Maven tests and frontend JavaScript syntax checks.
+- This CI evidence does **not** prove the four PRs have been merged together, nor does it validate production credentials, external providers, deployed browser flows, or live payment transactions.
+- Repository integration permissions are available through the connected GitHub integration. No personal GitHub password or token was read or exposed.
+- No production deployment was triggered during this audit.
+
+### Corrected remaining release gates
+
+1. **Reconcile PRs:** compare #2, #4, #5 and #6 against the current main/release baselines; resolve overlapping files and migrations; establish one release candidate branch. Preserve `main` until the candidate passes review.
+2. **Database:** validate every migration in exact order against a fresh disposable PostgreSQL database and a copy/branch of the managed Neon schema. Pay special attention to V4–V7 naming/order, ownership and Flyway history. Never delete production data or edit Flyway history blindly.
+3. **OTP/email:** verify the final OTP hash/pepper implementation, fail-closed delivery, expiry, attempt limits, resend limits and one-time consumption. Run real provider delivery tests only after owner-supplied secrets are configured.
+4. **Razorpay:** exercise test-mode order creation, server-side payment verification, webhook signature verification, duplicate/replayed webhook handling, subscription expiry/renewal and refund reconciliation. Confirm invoice PDF download and invoice data correctness.
+5. **Storage/security:** confirm private resume authorization for owner, eligible recruiter and admin; test public media separation, upload size/type checks, path traversal and persistent storage on Render.
+6. **Application workflows:** run student, recruiter and admin browser journeys including registration, recovery/forced password change, internship search/application, applicant review, moderation, notifications and account suspension.
+7. **Deployment:** validate Render health, Neon connectivity, Vercel API origin/CORS, persistent object storage, HTTPS, secret configuration, backup/restore and production logs. No live secrets belong in Git.
+8. **Operational readiness:** add/verify Playwright E2E coverage, accessibility checks, rate-limit behaviour under multiple instances, alerting and a rollback procedure.
+
+### Progress accounting rule
+
+Do not publish a single unqualified completion percentage. Track these independently against a fixed acceptance checklist:
+
+- **Implementation:** code present and reviewed on the selected release candidate.
+- **Automated verification:** CI and integration/E2E tests actually passed on that same candidate commit.
+- **Production verification:** live database, email, Razorpay, storage, deployment, security and rollback checks actually completed.
+
+A successful CI run on a separate PR branch must not be counted as verification of the combined release candidate.

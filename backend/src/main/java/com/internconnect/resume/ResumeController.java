@@ -90,6 +90,12 @@ public class ResumeController {
 
         if (req.sections() != null) {
             final Long rid = r.getId();
+            // Treat the submitted section map as the complete resume state. Remove sections
+            // deleted in the editor instead of silently retaining stale content in exports.
+            List<ResumeSection> staleSections = sectionRepo.findByResumeId(rid).stream()
+                    .filter(existing -> !req.sections().containsKey(existing.getSectionKey()))
+                    .toList();
+            sectionRepo.deleteAll(staleSections);
             req.sections().forEach((k, v) -> {
                 ResumeSection sec = sectionRepo.findByResumeIdAndSectionKey(rid, k).orElseGet(() -> {
                     ResumeSection ns = new ResumeSection();
