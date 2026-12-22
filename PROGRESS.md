@@ -2,7 +2,7 @@
 
 > **Last updated:** 2026-12-22  
 > **Current hardening branch:** `audit/hardening-and-integration-v2` (PR #2; draft; not merged)  
-> **Latest verified CI revision:** `737e5bbfd9f09a57d85a14d00981406d826cc3f3` — Java 17 Maven tests and frontend JS syntax checks passed. Later payment/webhook and Razorpay frontend script changes are awaiting CI.  
+> **Latest verified CI revision:** `c179ab62d33dff1aec915a9a9fbf27d5e1336f16` — both Java 17 Maven tests and frontend JS syntax checks passed. Later Public Space feed-query and pagination changes are awaiting CI.  
 > **Important:** CI success verifies compilation/tests and JavaScript syntax only. It does not establish live PostgreSQL migration, SMTP delivery, Razorpay transactions/webhooks, browser E2E, or production deployment.
 
 > **Repository root:** `.` (portable local Git repository — no dependency on any AI coding agent or conversation history)  
@@ -59,9 +59,9 @@ This document is the single source of truth for what exists, what has actually b
 ## 2. Partially Implemented Features
 
 - **Email verification on signup:** `users.email_verified` column exists and `OtpService` supports email OTP, but a dedicated `/api/v1/auth/verify-email` token/OTP endpoint + UI flow for verifying a brand-new account email is not yet wired.
-- **Public Space UI completeness:** Backend supports editing/deleting posts (`PUT/DELETE /posts/{id}`), nested comment replies (`parentCommentId`), and feed pagination buttons, but `pages/public-space.html` does not yet render edit/delete buttons on own posts, nested reply forms, or pagination button clicks.
+- **Public Space UI completeness:** Backend supports editing/deleting posts (`PUT/DELETE /posts/{id}`) and nested comment replies (`parentCommentId`). The Public Space UI now includes feed pagination controls; own-post edit/delete controls and nested reply actions remain to be wired.
 - **Recruiter interview scheduling & resume preview UI:** Backend `PATCH /applications/{id}/status` accepts `interviewAt` and `interviewNotes` and returns `resumeSnapshotUrl`/`coverLetter`/`portfolioUrl`, while `pages/recruiter-dashboard.html` currently renders a status dropdown without an interview date/notes modal or candidate cover-letter drawer.
-- **Resume Builder multi-resume switcher & full Razorpay script tag:** Backend supports multiple saved resumes per student; frontend loads `list[0]`. Razorpay Checkout `<script src="https://checkout.razorpay.com/v1/checkout.js">` is not yet included in `subscriptions.html` / `resume-builder.html`.
+- **Resume Builder multi-resume switcher:** Backend supports multiple saved resumes per student; frontend currently loads `list[0]`. Razorpay Checkout is loaded on both subscription and resume export pages.
 - **Multilingual coverage:** Core UI chrome/nav/auth/common strings (46 keys) are translated in all 6 languages; deep form labels, table headers, dashboard subtitles, and server validation error keys inside individual subpages are still English-only.
 - **Admin panel depth:** Backend/UI support analytics, user suspension, internship approval/rejection, report resolution, payments, and audit logs. Company verification toggle, refund initiation/tracking, and editing `app_settings` (Public Space quotas) from the UI are not yet added.
 - **Trusted device registration:** `trusted_devices` entity, list, and revoke endpoints exist, but there is no automatic "trust this device" opt-in endpoint on login yet.
@@ -89,7 +89,7 @@ This document is the single source of truth for what exists, what has actually b
 4. **`PublicSpaceController.feed` pagination count:** Filtering `CONNECTIONS_ONLY` posts in memory after paging can return fewer than `size` items on a page and slightly overstate `totalElements` for non-connected viewers. Move visibility filtering into the JPA Specification/query for accurate counts.
 5. **`ResumePdfService` non-ASCII fonts:** Standard PDFBox Helvetica (`Standard14Fonts`) strips non-ASCII characters (Hindi/Chinese/accented French/Spanish). Embed a Unicode TTF font (e.g., Noto Sans) before supporting multilingual PDF export.
 6. **`FileController` public access:** `/api/v1/files/**` is currently `permitAll()`. Private student resumes should require authentication + ownership/recruiter authorization rather than sharing the public folder.
-7. **`RateLimitFilter` unbounded map:** In-memory `ConcurrentHashMap` grows over time without pruning expired minute buckets; add periodic eviction or switch to Bucket4j/Redis for production.
+7. **`RateLimitFilter` deployment scope:** Expired minute buckets are pruned during traffic, but the limiter is process-local and resets on restart; use a shared Redis-backed limiter before multi-instance production.
 8. **Static HTML opened directly via `file://`:** Browsers block or restrict `credentials: 'include'` CORS requests from `null` origin; always serve `frontend/` over HTTP (e.g., `python -m http.server 3000`).
 
 ---
@@ -104,8 +104,9 @@ This document is the single source of truth for what exists, what has actually b
 | Java static checks (package/brace balance) | **PASSED** | 95 `.java` files checked, 0 unbalanced braces |
 | Secret scan prior to Git commit | **PASSED** | Zero real API keys, DB passwords, JWT secrets, or `.env` committed; `JwtService` fails fast if `JWT_SECRET` (< 32 bytes) is unset; `docker-compose.yml` requires `DB_PASSWORD` via `.env` |
 | GitHub Actions Maven tests (Java 17) | **PASSED** | Latest verified revision `737e5bbfd9f09a57d85a14d00981406d826cc3f3`; later commits still need CI completion |
-| Flyway migration vs PostgreSQL | **NOT VERIFIED** | Requires a live PostgreSQL instance; V3 has not been validated against the user's local database in this branch |
-| Live API + browser E2E tests | **NOT VERIFIED** | Requires runtime environment and browser automation; no E2E suite currently exists |
+| Flyway migration vs PostgreSQL | **LOCAL STARTUP PASSED** | User confirmed Spring Boot started with local PostgreSQL after setting DB_PASSWORD and JWT_SECRET; verify Flyway V3 success in startup logs before release |
+| Local browser smoke checks | **PARTIAL** | Homepage, student registration, dashboard, profile save and persistence were manually observed by the user; marketplace, recruiter, social, resume, payment and admin workflows remain unverified |
+| Live API + automated browser E2E tests | **NOT VERIFIED** | No full integration/E2E suite currently exists |
 
 ### Backend Test Files Present
 - `backend/src/test/java/com/internconnect/CryptoUtilTest.java` (HMAC-SHA256, OTP shape, SHA-256)
