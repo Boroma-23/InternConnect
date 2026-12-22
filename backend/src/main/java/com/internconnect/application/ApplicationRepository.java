@@ -12,7 +12,7 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
     boolean existsByInternshipIdAndStudentId(Long internshipId, Long studentId);
     long countByInternshipId(Long internshipId);
     long countByStudentId(Long studentId);
-    long countByStudentIdAndAppliedAtAfter(Long studentId, Instant after);
+    long countByStudentIdAndAppliedAtGreaterThanEqual(Long studentId, Instant after);
     Page<Application> findByStudentIdOrderByAppliedAtDesc(Long studentId, Pageable pageable);
     List<Application> findByStudentId(Long studentId);
 
