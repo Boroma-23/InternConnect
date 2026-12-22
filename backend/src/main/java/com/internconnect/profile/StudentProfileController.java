@@ -117,7 +117,7 @@ public class StudentProfileController {
             throw ApiException.badRequest("Invalid " + field + ".");
         }
         if (v.startsWith("/")) {
-            if (!v.matches("/api/v1/files/(posts|public-space|avatars|companies)/[A-Za-z0-9._-]+")) throw ApiException.badRequest("Invalid " + field + ".");
+            if (!v.matches("/api/v1/files/(posts|public-space|avatars|companies)/[A-Za-z0-9._-]+") && !v.matches("/api/v1/files/private/resumes/[A-Za-z0-9-]+\\.pdf")) throw ApiException.badRequest("Invalid " + field + ".");
             return;
         }
         try {
