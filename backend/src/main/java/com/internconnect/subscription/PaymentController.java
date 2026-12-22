@@ -93,17 +93,11 @@ public class PaymentController {
             throw ApiException.unauthorized("Invalid webhook signature.");
         }
         String evtId = eventId != null && !eventId.isBlank() ? eventId : CryptoUtil.sha256Hex(rawPayload);
-        if (webhookRepo.existsByEventId(evtId)) {
-            return ApiResponse.ok(Map.of("duplicate", true));
-        }
-
         JsonNode root = mapper.readTree(rawPayload);
         String eventType = root.path("event").asText("unknown");
-        WebhookEvent we = new WebhookEvent();
-        we.setEventId(evtId);
-        we.setEventType(eventType);
-        we.setPayload(rawPayload);
-        webhookRepo.save(we);
+        if (webhookRepo.claimEvent(evtId, eventType, rawPayload) == 0) {
+            return ApiResponse.ok(Map.of("duplicate", true));
+        }
 
         JsonNode entity = root.path("payload").path("payment").path("entity");
         String orderId = entity.path("order_id").asText(null);
@@ -112,6 +106,7 @@ public class PaymentController {
         if (orderId != null) {
             paymentRepo.findLockedByRazorpayOrderId(orderId).ifPresent(pay -> {
                 if ("payment.captured".equals(eventType)
+                        && paymentId != null && !paymentId.isBlank()
                         && "captured".equalsIgnoreCase(entity.path("status").asText())
                         && entity.path("amount").asInt(-1) == pay.getAmountPaise()
                         && pay.getCurrency().equalsIgnoreCase(entity.path("currency").asText())) {
