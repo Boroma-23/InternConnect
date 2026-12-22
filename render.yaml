@@ -6,7 +6,7 @@ services:
     dockerfilePath: ./Dockerfile
     dockerContext: .
     region: singapore
-    plan: starter
+    plan: free
     healthCheckPath: /actuator/health
     envVars:
       - key: SERVER_PORT
@@ -44,6 +44,6 @@ services:
       - key: RAZORPAY_WEBHOOK_SECRET
         sync: false
       - key: UPLOAD_DIR
-        value: /var/data/uploads
-    # Attach a persistent disk before enabling local uploads in production.
-    # Render blueprint disks require a paid plan and explicit mount configuration.
+        value: /tmp/internconnect-uploads
+    # Free service storage is ephemeral. Do not accept production uploads until
+    # a persistent disk or object-storage adapter has been configured.
