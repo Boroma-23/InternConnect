@@ -122,6 +122,9 @@ public class ApplicationController {
     public ApiResponse<Map<String, Object>> withdraw(@AuthenticationPrincipal AuthPrincipal p, @PathVariable Long id) {
         Application a = appRepo.findById(id).orElseThrow(() -> ApiException.notFound("Application not found."));
         if (!a.getStudentId().equals(p.userId())) throw ApiException.forbidden("Access denied.");
+        if (Set.of("SELECTED", "REJECTED", "WITHDRAWN").contains(a.getStatus())) {
+            throw ApiException.conflict("This application can no longer be withdrawn.");
+        }
         a.setStatus("WITHDRAWN");
         return ApiResponse.ok("Application withdrawn.", toDto(appRepo.save(a)));
     }
