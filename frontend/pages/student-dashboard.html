@@ -248,7 +248,7 @@
                 <div class="flex flex-wrap items-center gap-2">
                   <input id="sp-resume-file" type="file" accept="application/pdf,.pdf" class="form-control" />
                   <button id="sp-resume-upload" type="button" class="btn btn-secondary btn-sm">Upload PDF</button>
-                  <button id="sp-resume-download" type="button" class="btn btn-outline btn-sm" ${(p.resumeUrl || '').startsWith('/api/v1/files/private/resumes/') ? '' : 'hidden'}>Download current resume</button>
+                  <button id="sp-resume-download" data-url="${IC_UI.escapeHtml(p.resumeUrl || '')}" type="button" class="btn btn-outline btn-sm" ${(p.resumeUrl || '').startsWith('/api/v1/files/private/resumes/') ? '' : 'hidden'}>Download current resume</button>
                 </div>
                 <p class="text-xs text-muted mt-1" id="sp-resume-status">Private resume files are visible only to you and recruiters handling your applications.</p>
               </div>
@@ -275,7 +275,7 @@
           finally { button.disabled = false; }
         });
         document.getElementById('sp-resume-download').addEventListener('click', async () => {
-          const url = document.getElementById('sp-resume-download').dataset.url || '${IC_UI.escapeHtml(p.resumeUrl || '')}';
+          const url = document.getElementById('sp-resume-download').dataset.url || '';
           if (!url.startsWith('/api/v1/files/private/resumes/')) return;
           try {
             const blob = await IC_API.downloadBlob(url);
