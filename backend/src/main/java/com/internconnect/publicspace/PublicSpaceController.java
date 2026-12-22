@@ -124,6 +124,9 @@ public class PublicSpaceController {
     public ApiResponse<Map<String, Object>> editPost(@AuthenticationPrincipal AuthPrincipal p, @PathVariable Long id, @Valid @RequestBody PostReq req) {
         Post post = postRepo.findById(id).orElseThrow(() -> ApiException.notFound("Post not found."));
         if (!post.getAuthorId().equals(p.userId())) throw ApiException.forbidden("You can only edit your own posts.");
+        if (post.getCreatedAt().isBefore(Instant.now().minusSeconds(30 * 60))) {
+            throw ApiException.forbidden("Posts can only be edited within 30 minutes of publishing.");
+        }
         post.setContent(req.content().trim());
         if (req.visibility() != null) post.setVisibility(cleanVisibility(req.visibility()));
         return ApiResponse.ok("Post updated.", toPostDto(postRepo.save(post), p.userId()));
