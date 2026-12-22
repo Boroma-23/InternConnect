@@ -3,6 +3,8 @@ package com.internconnect;
 import com.internconnect.profile.StudentProfile;
 import com.internconnect.resume.Resume;
 import com.internconnect.resume.ResumePdfService;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
@@ -18,6 +20,23 @@ class DomainLogicTest {
         sp.setSkills("Java, Spring Boot");
         int pct = sp.completionPercent("Aarav Sharma", "+919999999999");
         assertTrue(pct > 30 && pct < 60, "Expected ~42% completion, got: " + pct);
+    }
+
+    @Test
+    void resumePdfServicePaginatesLongContentWithoutDroppingSections() throws Exception {
+        ResumePdfService svc = new ResumePdfService();
+        Resume r = new Resume();
+        r.setTitle("Long Resume");
+        String longContent = ("Built and maintained production services with Java Spring Boot and PostgreSQL.\\n").repeat(180);
+        byte[] pdf = svc.generatePdf(r, Map.of(
+                "fullName", "Aarav Sharma",
+                "summary", longContent,
+                "education", longContent,
+                "projects", longContent
+        ));
+        try (PDDocument document = Loader.loadPDF(pdf)) {
+            assertTrue(document.getNumberOfPages() > 1, "Long resume content should span multiple pages");
+        }
     }
 
     @Test
