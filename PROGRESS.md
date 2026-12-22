@@ -1,6 +1,10 @@
 # InternConnect — Development Progress & Handoff Log
 
-> **Last updated:** 2026-12-21  
+> **Last updated:** 2026-12-22  
+> **Current hardening branch:** `audit/hardening-and-integration-v2` (PR #2; draft; not merged)  
+> **Latest verified CI revision:** `737e5bbfd9f09a57d85a14d00981406d826cc3f3` — Java 17 Maven tests and frontend JS syntax checks passed. Later payment/webhook and Razorpay frontend script changes are awaiting CI.  
+> **Important:** CI success verifies compilation/tests and JavaScript syntax only. It does not establish live PostgreSQL migration, SMTP delivery, Razorpay transactions/webhooks, browser E2E, or production deployment.
+
 > **Repository root:** `.` (portable local Git repository — no dependency on any AI coding agent or conversation history)  
 > **Architectural blueprint:** [`implementation_plan.md`](./implementation_plan.md)  
 > **Setup instructions:** [`README.md`](./README.md)
@@ -35,12 +39,13 @@ This document is the single source of truth for what exists, what has actually b
 - **Database schema & seed:**
   - `V1__init_schema.sql` — 29 normalized PostgreSQL tables with foreign keys, check constraints, unique constraints, and indexes.
   - `V2__seed_data.sql` — 4 subscription plans (`FREE`, `BRONZE`, `SILVER`, `GOLD`), configurable Public Space rules in `app_settings`, and 3 clearly labelled `(Demo)` companies.
+  - `V3__align_public_space_quotas.sql` — aligns the agreed 0 / 1 / 2–5 / 6–10 / >10 connection posting tiers.
 - **Core infrastructure:** `InternConnectApplication`, `AppProperties`, `SecurityConfig` (stateless JWT, CORS, security headers, role rules), `JwtService`, `JwtAuthFilter`, `OpenApiConfig`, `GlobalExceptionHandler`, `ApiResponse`, `PageResponse`, `ApiException`, `CryptoUtil` (SHA-256, HMAC-SHA256, constant-time compare, 6-digit OTP, CSPRNG tokens), `RateLimitFilter`, `AuditLog` + `AuditService`, `MailService`, `FileStorageService`, `FileController`, `AdminBootstrapRunner`.
 - **Auth, Security & Language:** `AuthController` (register, login, mobile 10 AM–1 PM IST enforcement, Chrome OTP challenge, refresh rotation, logout, non-enumerating 24h recovery request/reset), `OtpService` (hash storage, expiry, resend cooldown, max attempts, single-use invalidation), `SecurityController` (login history, sessions, logout-others, trusted devices), `LanguageController` (preference persistence + French OTP verification & audit log).
 - **Profiles & Marketplace:** `StudentProfileController`, `CompanyController`, `InternshipController` (JPA Specification search/filters/sort/pagination, recruiter CRUD with ownership checks), `SavedInternshipController`.
 - **Applications & Dashboards:** `ApplicationController` (duplicate prevention, transactional monthly quota check, status transitions, interview fields, notifications), `DashboardController` (real DB aggregates for students & recruiters).
 - **Public Space & Moderation:** `PublicSpaceController` (configurable connection-based quotas from `app_settings`, visibility enforcement, text + image/video upload, edit/delete, likes, comments), `ConnectionController` (search, send/accept/reject, remove), `ReportController`.
-- **Subscriptions, Payments & Resume Builder:** `RazorpayClientService` (HTTPS Orders API, HMAC-SHA256 signature verification, returns `503` when unconfigured), `SubscriptionQuotaService`, `SubscriptionController`, `PaymentController` (server-side signature verify + idempotent webhook processing via `webhook_events`), `ResumePdfService` (Apache PDFBox 3), `ResumeController` (free save/edit + ₹50 PDF export gated behind OTP and verified `CAPTURED` payment).
+- **Subscriptions, Payments & Resume Builder:** `RazorpayClientService` (HTTPS Orders API, HMAC-SHA256 signature verification, server-side captured-payment lookup), `SubscriptionQuotaService`, `SubscriptionController`, `PaymentController` (atomic webhook event claim, payment/order/amount/currency validation, server-side capture verification), `ResumePdfService` (Apache PDFBox 3), `ResumeController` (student-only save/edit + ₹50 PDF export gated behind OTP and verified `CAPTURED` payment). Razorpay Checkout is now loaded by subscription and resume pages.
 - **Notifications & Admin:** `NotificationService`, `NotificationController`, `AdminController` (real analytics, user suspension, internship approval/rejection, report resolution, payments view, audit logs).
 
 ### Documentation & Local Ops
@@ -93,14 +98,14 @@ This document is the single source of truth for what exists, what has actually b
 
 | Check | Status | Details |
 |---|---|---|
-| Frontend JS syntax (`node --check`) | **PASSED** | 5 external JS files + 12 inline `<script>` blocks, 0 errors |
+| GitHub Actions frontend JS syntax | **PASSED** | All `.js` and `.mjs` files under `frontend/` passed `node --check` on verified revision |
 | Local HTML `src`/`href` integrity | **PASSED** | 138 local references checked, 0 broken links |
 | i18n dictionary key parity | **PASSED** | All 6 languages (`en`, `es`, `hi`, `pt`, `zh`, `fr`) have 46/46 keys |
 | Java static checks (package/brace balance) | **PASSED** | 95 `.java` files checked, 0 unbalanced braces |
 | Secret scan prior to Git commit | **PASSED** | Zero real API keys, DB passwords, JWT secrets, or `.env` committed; `JwtService` fails fast if `JWT_SECRET` (< 32 bytes) is unset; `docker-compose.yml` requires `DB_PASSWORD` via `.env` |
-| `mvn compile` / `mvn test` | **NOT RUN** | `mvn` was not on PATH in the original environment |
-| Flyway migration vs PostgreSQL | **NOT RUN** | `psql` / `docker` were not on PATH in the original environment |
-| Live API + browser E2E tests | **NOT RUN** | Pending running backend + PostgreSQL |
+| GitHub Actions Maven tests (Java 17) | **PASSED** | Latest verified revision `737e5bbfd9f09a57d85a14d00981406d826cc3f3`; later commits still need CI completion |
+| Flyway migration vs PostgreSQL | **NOT VERIFIED** | Requires a live PostgreSQL instance; V3 has not been validated against the user's local database in this branch |
+| Live API + browser E2E tests | **NOT VERIFIED** | Requires runtime environment and browser automation; no E2E suite currently exists |
 
 ### Backend Test Files Present
 - `backend/src/test/java/com/internconnect/CryptoUtilTest.java` (HMAC-SHA256, OTP shape, SHA-256)
@@ -108,9 +113,9 @@ This document is the single source of truth for what exists, what has actually b
 
 ---
 
-## 6. Exact Next Development Steps
+## 6. Remaining Work / Release Gate
 
-Follow this exact order to verify and finish InternConnect:
+The source branch has received security and payment hardening, but the following release gates remain. Do not mark production-ready until they are completed:
 
 1. **Configure tool paths / start PostgreSQL:**
    - Ensure Java 17+, Maven 3.8+, Node.js, and PostgreSQL 14+ (or `docker compose up -d`) are available.
