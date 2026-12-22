@@ -47,6 +47,9 @@ public class StudentProfileController {
     @PreAuthorize("hasRole('STUDENT')")
     @Transactional
     public ApiResponse<Map<String, Object>> updateProfile(@AuthenticationPrincipal AuthPrincipal p, @RequestBody ProfileReq req) {
+        validateLink(req.avatarUrl(), "avatarUrl");
+        validateLink(req.portfolioUrl(), "portfolioUrl");
+        validateLink(req.resumeUrl(), "resumeUrl");
         User u = userRepo.findById(p.userId()).orElseThrow();
         if (req.fullName() != null && !req.fullName().isBlank()) u.setFullName(req.fullName().trim());
         if (req.phone() != null) u.setPhone(req.phone().isBlank() ? null : req.phone().trim());
@@ -72,6 +75,28 @@ public class StudentProfileController {
         sp.setResumeUrl(req.resumeUrl());
         sp = profileRepo.save(sp);
         return ApiResponse.ok("Profile updated.", toMap(u, sp));
+    }
+
+    private void validateLink(String value, String field) {
+        if (value == null || value.isBlank()) return;
+        String v = value.trim();
+        if (v.length() > 500 || v.startsWith("//") || v.contains("\\\\")
+                || v.chars().anyMatch(ch -> ch < 0x20 || ch == 0x7f)) {
+            throw ApiException.badRequest("Invalid " + field + ".");
+        }
+        if (v.startsWith("/")) {
+            if (!v.startsWith("/api/v1/files/")) throw ApiException.badRequest("Invalid " + field + ".");
+            return;
+        }
+        try {
+            java.net.URI uri = java.net.URI.create(v);
+            if (!("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()))
+                    || uri.getHost() == null || uri.getUserInfo() != null) {
+                throw ApiException.badRequest("Only HTTP(S) links are allowed for " + field + ".");
+            }
+        } catch (IllegalArgumentException ex) {
+            throw ApiException.badRequest("Invalid " + field + ".");
+        }
     }
 
     private Map<String, Object> toMap(User u, StudentProfile sp) {
