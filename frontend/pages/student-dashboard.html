@@ -270,6 +270,7 @@
             document.getElementById('sp-resume-status').textContent = 'Resume uploaded securely. Save your profile to retain other changes.';
             document.getElementById('sp-resume-download').hidden = false;
             document.getElementById('sp-resume-download').dataset.url = result.resumeUrl;
+            document.getElementById('sp-resume').dataset.privateUrl = result.resumeUrl;
             IC_UI.toast('Resume uploaded.', 'success');
           } catch (err) { IC_UI.toast(err.message, 'error'); }
           finally { button.disabled = false; }
@@ -302,7 +303,7 @@
               achievements: document.getElementById('sp-ach').value.trim(),
               workExperience: document.getElementById('sp-exp').value.trim(),
               portfolioUrl: document.getElementById('sp-port').value.trim() || null,
-              resumeUrl: document.getElementById('sp-resume').value.trim() || null
+              resumeUrl: document.getElementById('sp-resume').value.trim() || document.getElementById('sp-resume').dataset.privateUrl || p.resumeUrl || null
             });
             IC_UI.toast('Profile updated successfully.', 'success');
             loadDashboard();
