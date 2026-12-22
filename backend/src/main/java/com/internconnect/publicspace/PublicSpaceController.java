@@ -138,6 +138,7 @@ public class PublicSpaceController {
     @Transactional
     public ApiResponse<Map<String, Object>> toggleLike(@AuthenticationPrincipal AuthPrincipal p, @PathVariable Long id) {
         Post post = postRepo.findById(id).orElseThrow(() -> ApiException.notFound("Post not found."));
+        if (!canViewPost(post, p)) throw ApiException.notFound("Post not found.");
         var existing = likeRepo.findByPostIdAndUserId(id, p.userId());
         boolean liked;
         if (existing.isPresent()) {
