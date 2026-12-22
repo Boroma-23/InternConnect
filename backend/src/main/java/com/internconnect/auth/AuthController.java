@@ -257,7 +257,7 @@ public class AuthController {
 
         // Non-enumerating response: do not reveal whether account exists
         if (user != null) {
-            otpService.issueOtp(user.getId(), id, "PASSWORD_RECOVERY", true, "InternConnect Password Recovery Code");
+            otpService.issueOtp(user.getId(), user.getEmail(), "PASSWORD_RECOVERY", true, "InternConnect Password Recovery Code");
             audit.record(user.getId(), user.getEmail(), "RECOVERY_REQUESTED", "USER", String.valueOf(user.getId()),
                     http.getRemoteAddr(), "24h cooldown enforced");
         }
@@ -267,8 +267,13 @@ public class AuthController {
     @PostMapping("/recovery/reset")
     @Transactional
     public ApiResponse<Void> resetPassword(@Valid @RequestBody RecoveryReset req, HttpServletRequest http) {
-        OtpVerification ov = otpService.verifyLatest(req.identifier(), "PASSWORD_RECOVERY", req.otp());
-        User user = userRepo.findById(ov.getUserId()).orElseThrow(() -> ApiException.badRequest("Recovery request invalid."));
+        String id = req.identifier().trim();
+        User user = id.contains("@")
+                ? userRepo.findByEmailIgnoreCase(id).orElse(null)
+                : userRepo.findByPhone(id).orElse(null);
+        if (user == null) throw ApiException.badRequest("Recovery request invalid.");
+        OtpVerification ov = otpService.verifyLatest(user.getEmail(), "PASSWORD_RECOVERY", req.otp());
+        if (!ov.getUserId().equals(user.getId())) throw ApiException.badRequest("Recovery request invalid.");
         String temporaryPassword = generateTemporaryPassword(16);
         user.setPasswordHash(passwordEncoder.encode(temporaryPassword));
         user.setMustChangePassword(true);
