@@ -16,8 +16,7 @@ public interface OtpVerificationRepository extends JpaRepository<OtpVerification
     @Query("select o from OtpVerification o where o.challengeId = :challengeId")
     Optional<OtpVerification> findLockedByChallengeId(@Param("challengeId") String challengeId);
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select o from OtpVerification o where o.target = :target and o.purpose = :purpose order by o.createdAt desc limit 1")
+    @Query(value = "select * from otp_verifications where target = :target and purpose = :purpose order by created_at desc limit 1 for update", nativeQuery = true)
     Optional<OtpVerification> findLatestLocked(@Param("target") String target, @Param("purpose") String purpose);
 
     long countByTargetAndPurposeAndCreatedAtAfter(String target, String purpose, Instant after);
