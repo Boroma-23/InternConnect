@@ -59,7 +59,7 @@ public class OtpService {
                 + "\nIf you did not request this, please secure your account immediately.";
         if (normalized.contains("@")) {
             if (!mailService.sendEmail(normalized, emailSubject, body)) {
-                throw ApiException.unavailable("Email delivery is currently unavailable. Please try again later.");
+                throw new ApiException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "EMAIL_UNAVAILABLE", "Email delivery is currently unavailable. Please try again later.");
             }
         }
         return saved;
