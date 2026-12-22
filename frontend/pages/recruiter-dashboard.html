@@ -171,10 +171,13 @@
                     <td>${IC_UI.escapeHtml(IC_UI.formatDate(a.appliedAt))}</td>
                     <td><span class="badge ${IC_UI.statusBadgeClass(a.status)}">${IC_UI.prettyEnum(a.status)}</span></td>
                     <td>
-                      <select class="form-control" style="height:32px;width:140px" data-app-status="${a.id}">
-                        ${['APPLIED','UNDER_REVIEW','SHORTLISTED','INTERVIEW','SELECTED','REJECTED']
-                          .map((s) => `<option value="${s}" ${s === a.status ? 'selected' : ''}>${IC_UI.prettyEnum(s)}</option>`).join('')}
-                      </select>
+                      <div class="flex-col gap-1">
+                        <button type="button" class="btn btn-outline btn-sm" data-review-app="${a.id}">Review</button>
+                        <select class="form-control" style="height:32px;width:140px" data-app-status="${a.id}">
+                          ${['APPLIED','UNDER_REVIEW','SHORTLISTED','INTERVIEW','SELECTED','REJECTED']
+                            .map((s) => `<option value="${s}" ${s === a.status ? 'selected' : ''}>${IC_UI.prettyEnum(s)}</option>`).join('')}
+                        </select>
+                      </div>
                     </td>
                   </tr>
                 `).join('')}
@@ -182,6 +185,39 @@
             </table>
           </div>
         `;
+        content.querySelectorAll('[data-review-app]').forEach((btn) => btn.addEventListener('click', () => {
+          const applicant = list.find((item) => Number(item.id) === Number(btn.dataset.reviewApp));
+          if (!applicant) return;
+          const modal = IC_UI.openModal({
+            title: `Application review — ${applicant.studentName || 'Candidate'}`,
+            bodyHtml: `
+              <div class="flex-col gap-3">
+                <div><div class="text-xs text-muted">Email</div><div>${IC_UI.escapeHtml(applicant.studentEmail || 'Not provided')}</div></div>
+                <div><div class="text-xs text-muted">Cover letter</div><p style="white-space:pre-line">${IC_UI.escapeHtml(applicant.coverLetter || 'No cover letter provided.')}</p></div>
+                <div><div class="text-xs text-muted">Availability</div><p>${IC_UI.escapeHtml(applicant.availabilityNote || 'Not provided')}</p></div>
+                <div><div class="text-xs text-muted">Portfolio</div>${applicant.portfolioUrl ? `<a href="${IC_UI.escapeHtml(applicant.portfolioUrl)}" target="_blank" rel="noopener noreferrer">Open portfolio</a>` : 'Not provided'}</div>
+                <div><div class="text-xs text-muted">Resume</div>${applicant.resumeSnapshotUrl ? `<a href="${IC_UI.escapeHtml(applicant.resumeSnapshotUrl)}" target="_blank" rel="noopener noreferrer">Open resume</a>` : 'Not provided'}</div>
+                <div class="form-group"><label class="form-label" for="app-interview-at">Interview date and time</label><input id="app-interview-at" class="form-control" type="datetime-local" value="${applicant.interviewAt ? new Date(applicant.interviewAt).toISOString().slice(0,16) : ''}" /></div>
+                <div class="form-group"><label class="form-label" for="app-interview-notes">Interview notes / meeting details</label><textarea id="app-interview-notes" class="form-control">${IC_UI.escapeHtml(applicant.interviewNotes || '')}</textarea></div>
+              </div>`,
+            footerHtml: `<button type="button" class="btn btn-secondary btn-sm" id="app-review-close">Close</button><button type="button" class="btn btn-primary btn-sm" id="app-schedule">Save interview details</button>`
+          });
+          modal.el.querySelector('#app-review-close').addEventListener('click', modal.close);
+          modal.el.querySelector('#app-schedule').addEventListener('click', async () => {
+            const value = modal.el.querySelector('#app-interview-at').value;
+            const notes = modal.el.querySelector('#app-interview-notes').value.trim();
+            try {
+              await IC_API.patch(`/applications/${applicant.id}/status`, {
+                status: 'INTERVIEW',
+                interviewAt: value ? new Date(value).toISOString() : null,
+                interviewNotes: notes || null
+              });
+              IC_UI.toast('Interview details saved and candidate notified.', 'success');
+              modal.close();
+              renderApplicants();
+            } catch (err) { IC_UI.toast(err.message, 'error'); }
+          });
+        }));
         content.querySelectorAll('[data-app-status]').forEach((sel) => {
           sel.addEventListener('change', async () => {
             try {
