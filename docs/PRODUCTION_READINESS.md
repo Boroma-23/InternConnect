@@ -11,7 +11,9 @@
 ## Render configuration
 A Render Blueprint is provided at repository root in `render.yaml`. Review it before applying. Set the database connection values, CORS origin, sender address and provider secrets in Render's environment dashboard. Never commit real credentials.
 
-The service must use a persistent disk mounted at `/var/data` before setting `UPLOAD_DIR=/var/data/uploads` and accepting user uploads. If a persistent disk is not attached, disable uploads or implement the Cloudinary/object-storage adapter first. A successful container deployment alone does not make file uploads production-safe.
+The provided free-tier blueprint uses ephemeral storage. Do not accept production uploads until a persistent disk or object-storage adapter has been configured. A successful container deployment alone does not make file uploads production-safe.
+
+For the first administrator, set `BOOTSTRAP_ADMIN_EMAIL` and a strong one-time `BOOTSTRAP_ADMIN_PASSWORD` in the provider dashboard before first startup. After confirming the administrator can sign in, remove both variables from the service environment and rotate the password through the application. The bootstrap runner creates an admin only when no admin exists.
 
 ## Neon database
 1. Create/confirm the production database and obtain its pooled or direct connection details from Neon.
