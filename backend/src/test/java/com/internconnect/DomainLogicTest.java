@@ -27,7 +27,7 @@ class DomainLogicTest {
         ResumePdfService svc = new ResumePdfService();
         Resume r = new Resume();
         r.setTitle("Long Resume");
-        String longContent = ("Built and maintained production services with Java Spring Boot and PostgreSQL.\\n").repeat(180);
+        String longContent = ("Built and maintained production services with Java Spring Boot and PostgreSQL.\n").repeat(180);
         byte[] pdf = svc.generatePdf(r, Map.of(
                 "fullName", "Aarav Sharma",
                 "summary", longContent,
