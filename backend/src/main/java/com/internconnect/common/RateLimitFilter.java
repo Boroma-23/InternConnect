@@ -18,6 +18,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private static final int AUTH_LIMIT_PER_MIN = 25;
     private static final int GENERAL_LIMIT_PER_MIN = 180;
     private final Map<String, Bucket> buckets = new ConcurrentHashMap<>();
+    private volatile long lastPrunedMinute = -1;
 
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
@@ -31,6 +32,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
         int limit = isSensitive ? AUTH_LIMIT_PER_MIN : GENERAL_LIMIT_PER_MIN;
         String key = req.getRemoteAddr() + "|" + (isSensitive ? "AUTH" : "GEN");
         long minute = Instant.now().getEpochSecond() / 60;
+        if (minute != lastPrunedMinute) {
+            lastPrunedMinute = minute;
+            buckets.entrySet().removeIf(e -> e.getValue().minute < minute);
+        }
 
         Bucket bucket = buckets.compute(key, (k, existing) -> {
             if (existing == null || existing.minute != minute) return new Bucket(minute, 1);

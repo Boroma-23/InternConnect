@@ -38,6 +38,11 @@ spring:
       max-file-size: ${UPLOAD_MAX_SIZE:10MB}
       max-request-size: ${UPLOAD_MAX_SIZE:10MB}
 
+management:
+  health:
+    mail:
+      enabled: ${MAIL_ENABLED:false}
+
 springdoc:
   api-docs:
     path: /v3/api-docs
