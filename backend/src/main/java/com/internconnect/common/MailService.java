@@ -5,7 +5,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -19,11 +18,14 @@ public class MailService {
         this.props = props;
     }
 
-    @Async
-    public void sendEmail(String to, String subject, String body) {
+    /**
+     * Returns false when delivery is not configured or fails. OTP issuance checks this
+     * result so an undelivered code is never reported as successfully dispatched.
+     */
+    public boolean sendEmail(String to, String subject, String body) {
         if (!props.getMail().isEnabled()) {
-            log.info("[MAIL-DISABLED] to={} subject=\"{}\" body=\"{}\"", to, subject, body);
-            return;
+            log.warn("Email delivery disabled; message not sent (recipient={}, subject={})", to, subject);
+            return false;
         }
         try {
             SimpleMailMessage msg = new SimpleMailMessage();
@@ -32,8 +34,11 @@ public class MailService {
             msg.setSubject(subject);
             msg.setText(body);
             mailSender.send(msg);
+            return true;
         } catch (Exception ex) {
+            // Do not log the message body: it may contain an OTP or other sensitive data.
             log.error("Failed to send email to {} subject={}", to, subject, ex);
+            return false;
         }
     }
 }
