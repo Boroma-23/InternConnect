@@ -64,7 +64,7 @@ public class OtpService {
     }
 
     // Failed attempts must commit; otherwise the exception rolls back the counter and permits unlimited guesses.
-    @Transactional(noRollbackFor = ApiException.class)
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW, noRollbackFor = ApiException.class)
     public OtpVerification verifyByChallenge(String challengeId, String code) {
         OtpVerification ov = repo.findLockedByChallengeId(challengeId)
                 .orElseThrow(() -> ApiException.unauthorized("Invalid or expired verification challenge."));
@@ -72,7 +72,7 @@ public class OtpService {
         return ov;
     }
 
-    @Transactional(noRollbackFor = ApiException.class)
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW, noRollbackFor = ApiException.class)
     public OtpVerification verifyLatest(String target, String purpose, String code) {
         String normalized = target.trim().toLowerCase();
         OtpVerification ov = repo.findLatestLocked(normalized, purpose)
