@@ -149,6 +149,11 @@ public class InternshipController {
     @GetMapping("/{id}")
     public ApiResponse<Map<String, Object>> detail(@PathVariable Long id, @AuthenticationPrincipal AuthPrincipal p) {
         Internship i = repo.findById(id).orElseThrow(() -> ApiException.notFound("Listing not found."));
+        if (!"ACTIVE".equals(i.getStatus())) {
+            boolean owner = p != null && i.getRecruiterId().equals(p.userId());
+            boolean admin = p != null && p.role() == com.internconnect.auth.User.Role.ADMIN;
+            if (!owner && !admin) throw ApiException.notFound("Listing not found.");
+        }
         return ApiResponse.ok(toDto(i, p != null ? p.userId() : null, true));
     }
 
@@ -192,9 +197,14 @@ public class InternshipController {
     public ApiResponse<Map<String, Object>> updateStatus(@AuthenticationPrincipal AuthPrincipal p, @PathVariable Long id, @Valid @RequestBody StatusReq req) {
         Internship i = ownedListing(p, id);
         String next = req.status().trim().toUpperCase();
-        if (!Set.of("ACTIVE", "PAUSED", "CLOSED", "DRAFT").contains(next)) {
-            throw ApiException.badRequest("Invalid status transition.");
-        }
+        String current = i.getStatus();
+        boolean allowed = switch (current) {
+            case "DRAFT" -> "PENDING_APPROVAL".equals(next);
+            case "ACTIVE" -> Set.of("PAUSED", "CLOSED").contains(next);
+            case "PAUSED" -> Set.of("ACTIVE", "CLOSED").contains(next);
+            default -> false; // Recruiters cannot approve, reopen closed, or revive rejected listings.
+        };
+        if (!allowed) throw ApiException.forbidden("This listing cannot transition from " + current + " to " + next + ". Admin approval is required where applicable.");
         i.setStatus(next);
         i = repo.save(i);
         return ApiResponse.ok("Status updated.", toDto(i, null, false));

@@ -6,6 +6,7 @@ import com.internconnect.common.ApiException;
 import com.internconnect.common.ApiResponse;
 import com.internconnect.common.AuditService;
 import com.internconnect.common.PageResponse;
+import com.internconnect.common.CryptoUtil;
 import com.internconnect.config.JwtAuthFilter.AuthPrincipal;
 import com.internconnect.notification.NotificationService;
 import jakarta.validation.Valid;
@@ -62,17 +63,19 @@ public class PaymentController {
     @PostMapping("/verify")
     @Transactional
     public ApiResponse<Payment> verify(@AuthenticationPrincipal AuthPrincipal p, @Valid @RequestBody VerifyReq req) {
-        Payment pay = paymentRepo.findByRazorpayOrderId(req.razorpay_order_id())
+        Payment pay = paymentRepo.findLockedByRazorpayOrderId(req.razorpay_order_id())
                 .orElseThrow(() -> ApiException.notFound("Payment order not found."));
         if (!pay.getUserId().equals(p.userId())) throw ApiException.forbidden("Access denied.");
 
         if (!razorpay.verifyPaymentSignature(req.razorpay_order_id(), req.razorpay_payment_id(), req.razorpay_signature())) {
-            pay.setStatus("FAILED");
-            pay.setFailureReason("Signature verification failed");
-            paymentRepo.save(pay);
+            // Do not mutate the order on untrusted client input; otherwise a forged request can deny service.
             throw ApiException.unauthorized("Payment signature verification failed.");
         }
 
+        if (!razorpay.verifyCapturedPayment(req.razorpay_payment_id(), pay.getRazorpayOrderId(),
+                pay.getAmountPaise(), pay.getCurrency())) {
+            throw ApiException.conflict("Razorpay has not confirmed a captured payment matching this order and amount.");
+        }
         captureAndActivate(pay, req.razorpay_payment_id(), req.razorpay_signature());
         audit.record(p.userId(), p.email(), "PAYMENT_VERIFIED", "PAYMENT", String.valueOf(pay.getId()), null,
                 "Purpose=" + pay.getPurpose() + " Order=" + pay.getRazorpayOrderId());
@@ -89,26 +92,24 @@ public class PaymentController {
         if (!razorpay.verifyWebhookSignature(rawPayload, sig)) {
             throw ApiException.unauthorized("Invalid webhook signature.");
         }
-        String evtId = eventId != null && !eventId.isBlank() ? eventId : String.valueOf(rawPayload.hashCode());
-        if (webhookRepo.existsByEventId(evtId)) {
-            return ApiResponse.ok(Map.of("duplicate", true));
-        }
-
+        String evtId = eventId != null && !eventId.isBlank() ? eventId : CryptoUtil.sha256Hex(rawPayload);
         JsonNode root = mapper.readTree(rawPayload);
         String eventType = root.path("event").asText("unknown");
-        WebhookEvent we = new WebhookEvent();
-        we.setEventId(evtId);
-        we.setEventType(eventType);
-        we.setPayload(rawPayload);
-        webhookRepo.save(we);
+        if (webhookRepo.claimEvent(evtId, eventType, rawPayload) == 0) {
+            return ApiResponse.ok(Map.of("duplicate", true));
+        }
 
         JsonNode entity = root.path("payload").path("payment").path("entity");
         String orderId = entity.path("order_id").asText(null);
         String paymentId = entity.path("id").asText(null);
 
         if (orderId != null) {
-            paymentRepo.findByRazorpayOrderId(orderId).ifPresent(pay -> {
-                if ("payment.captured".equals(eventType)) {
+            paymentRepo.findLockedByRazorpayOrderId(orderId).ifPresent(pay -> {
+                if ("payment.captured".equals(eventType)
+                        && paymentId != null && !paymentId.isBlank()
+                        && "captured".equalsIgnoreCase(entity.path("status").asText())
+                        && entity.path("amount").asInt(-1) == pay.getAmountPaise()
+                        && pay.getCurrency().equalsIgnoreCase(entity.path("currency").asText())) {
                     captureAndActivate(pay, paymentId, sig);
                 } else if ("payment.failed".equals(eventType) && !"CAPTURED".equals(pay.getStatus())) {
                     pay.setStatus("FAILED");

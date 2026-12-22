@@ -1,6 +1,10 @@
 # InternConnect — Development Progress & Handoff Log
 
-> **Last updated:** 2026-12-21  
+> **Last updated:** 2026-12-22  
+> **Current hardening branch:** `audit/hardening-and-integration-v2` (PR #2; draft; not merged)  
+> **Latest verified CI revision:** `586862fb68655d37ceede21954409aebdfc3f9be` — Java 17 Maven tests and frontend JS syntax checks passed. Email verification endpoints/UI and subscription expiry status updates are awaiting CI.  
+> **Important:** CI success verifies compilation/tests and JavaScript syntax only. It does not establish live PostgreSQL migration, SMTP delivery, Razorpay transactions/webhooks, browser E2E, or production deployment.
+
 > **Repository root:** `.` (portable local Git repository — no dependency on any AI coding agent or conversation history)  
 > **Architectural blueprint:** [`implementation_plan.md`](./implementation_plan.md)  
 > **Setup instructions:** [`README.md`](./README.md)
@@ -35,12 +39,13 @@ This document is the single source of truth for what exists, what has actually b
 - **Database schema & seed:**
   - `V1__init_schema.sql` — 29 normalized PostgreSQL tables with foreign keys, check constraints, unique constraints, and indexes.
   - `V2__seed_data.sql` — 4 subscription plans (`FREE`, `BRONZE`, `SILVER`, `GOLD`), configurable Public Space rules in `app_settings`, and 3 clearly labelled `(Demo)` companies.
+  - `V3__align_public_space_quotas.sql` — aligns the agreed 0 / 1 / 2–5 / 6–10 / >10 connection posting tiers.
 - **Core infrastructure:** `InternConnectApplication`, `AppProperties`, `SecurityConfig` (stateless JWT, CORS, security headers, role rules), `JwtService`, `JwtAuthFilter`, `OpenApiConfig`, `GlobalExceptionHandler`, `ApiResponse`, `PageResponse`, `ApiException`, `CryptoUtil` (SHA-256, HMAC-SHA256, constant-time compare, 6-digit OTP, CSPRNG tokens), `RateLimitFilter`, `AuditLog` + `AuditService`, `MailService`, `FileStorageService`, `FileController`, `AdminBootstrapRunner`.
 - **Auth, Security & Language:** `AuthController` (register, login, mobile 10 AM–1 PM IST enforcement, Chrome OTP challenge, refresh rotation, logout, non-enumerating 24h recovery request/reset), `OtpService` (hash storage, expiry, resend cooldown, max attempts, single-use invalidation), `SecurityController` (login history, sessions, logout-others, trusted devices), `LanguageController` (preference persistence + French OTP verification & audit log).
 - **Profiles & Marketplace:** `StudentProfileController`, `CompanyController`, `InternshipController` (JPA Specification search/filters/sort/pagination, recruiter CRUD with ownership checks), `SavedInternshipController`.
 - **Applications & Dashboards:** `ApplicationController` (duplicate prevention, transactional monthly quota check, status transitions, interview fields, notifications), `DashboardController` (real DB aggregates for students & recruiters).
 - **Public Space & Moderation:** `PublicSpaceController` (configurable connection-based quotas from `app_settings`, visibility enforcement, text + image/video upload, edit/delete, likes, comments), `ConnectionController` (search, send/accept/reject, remove), `ReportController`.
-- **Subscriptions, Payments & Resume Builder:** `RazorpayClientService` (HTTPS Orders API, HMAC-SHA256 signature verification, returns `503` when unconfigured), `SubscriptionQuotaService`, `SubscriptionController`, `PaymentController` (server-side signature verify + idempotent webhook processing via `webhook_events`), `ResumePdfService` (Apache PDFBox 3), `ResumeController` (free save/edit + ₹50 PDF export gated behind OTP and verified `CAPTURED` payment).
+- **Subscriptions, Payments & Resume Builder:** `RazorpayClientService` (HTTPS Orders API, HMAC-SHA256 signature verification, server-side captured-payment lookup), `SubscriptionQuotaService`, `SubscriptionController`, `PaymentController` (atomic webhook event claim, payment/order/amount/currency validation, server-side capture verification), `ResumePdfService` (Apache PDFBox 3), `ResumeController` (student-only save/edit + ₹50 PDF export gated behind OTP and verified `CAPTURED` payment). Razorpay Checkout is now loaded by subscription and resume pages.
 - **Notifications & Admin:** `NotificationService`, `NotificationController`, `AdminController` (real analytics, user suspension, internship approval/rejection, report resolution, payments view, audit logs).
 
 ### Documentation & Local Ops
@@ -54,9 +59,13 @@ This document is the single source of truth for what exists, what has actually b
 ## 2. Partially Implemented Features
 
 - **Email verification on signup:** `users.email_verified` column exists and `OtpService` supports email OTP, but a dedicated `/api/v1/auth/verify-email` token/OTP endpoint + UI flow for verifying a brand-new account email is not yet wired.
-- **Public Space UI completeness:** Backend supports editing/deleting posts (`PUT/DELETE /posts/{id}`), nested comment replies (`parentCommentId`), and feed pagination buttons, but `pages/public-space.html` does not yet render edit/delete buttons on own posts, nested reply forms, or pagination button clicks.
-- **Recruiter interview scheduling & resume preview UI:** Backend `PATCH /applications/{id}/status` accepts `interviewAt` and `interviewNotes` and returns `resumeSnapshotUrl`/`coverLetter`/`portfolioUrl`, while `pages/recruiter-dashboard.html` currently renders a status dropdown without an interview date/notes modal or candidate cover-letter drawer.
-- **Resume Builder multi-resume switcher & full Razorpay script tag:** Backend supports multiple saved resumes per student; frontend loads `list[0]`. Razorpay Checkout `<script src="https://checkout.razorpay.com/v1/checkout.js">` is not yet included in `subscriptions.html` / `resume-builder.html`.
+- **Public Space UI completeness:** Backend supports editing/deleting posts (`PUT/DELETE /posts/{id}`) and nested comment replies (`parentCommentId`). The Public Space UI now includes feed pagination, own-post edit/delete actions, and nested reply submission.
+- **Recruiter applicant workflow:** Applicant review now displays cover letter, availability, portfolio and resume links, and includes interview date/time + notes saving through the existing status endpoint. Candidate review UI changes passed CI on the earlier revision; browser verification remains outstanding.
+
+**Email verification:** Added authenticated request/verify endpoints under `/api/v1/security/email-verification/**`, reusing the OTP challenge service, and added verification controls to the security page. These changes are awaiting CI and real SMTP/browser verification.
+- **Resume Builder multi-resume switcher:** Backend supports multiple saved resumes per student; frontend currently loads `list[0]`. Razorpay Checkout is loaded on both subscription and resume export pages.
+
+**Subscription usage status:** `/subscriptions/me` now reports an expired paid subscription as `EXPIRED` rather than always returning `ACTIVE`; the effective quota still falls back to the Free plan.
 - **Multilingual coverage:** Core UI chrome/nav/auth/common strings (46 keys) are translated in all 6 languages; deep form labels, table headers, dashboard subtitles, and server validation error keys inside individual subpages are still English-only.
 - **Admin panel depth:** Backend/UI support analytics, user suspension, internship approval/rejection, report resolution, payments, and audit logs. Company verification toggle, refund initiation/tracking, and editing `app_settings` (Public Space quotas) from the UI are not yet added.
 - **Trusted device registration:** `trusted_devices` entity, list, and revoke endpoints exist, but there is no automatic "trust this device" opt-in endpoint on login yet.
@@ -84,7 +93,7 @@ This document is the single source of truth for what exists, what has actually b
 4. **`PublicSpaceController.feed` pagination count:** Filtering `CONNECTIONS_ONLY` posts in memory after paging can return fewer than `size` items on a page and slightly overstate `totalElements` for non-connected viewers. Move visibility filtering into the JPA Specification/query for accurate counts.
 5. **`ResumePdfService` non-ASCII fonts:** Standard PDFBox Helvetica (`Standard14Fonts`) strips non-ASCII characters (Hindi/Chinese/accented French/Spanish). Embed a Unicode TTF font (e.g., Noto Sans) before supporting multilingual PDF export.
 6. **`FileController` public access:** `/api/v1/files/**` is currently `permitAll()`. Private student resumes should require authentication + ownership/recruiter authorization rather than sharing the public folder.
-7. **`RateLimitFilter` unbounded map:** In-memory `ConcurrentHashMap` grows over time without pruning expired minute buckets; add periodic eviction or switch to Bucket4j/Redis for production.
+7. **`RateLimitFilter` deployment scope:** Expired minute buckets are pruned during traffic, but the limiter is process-local and resets on restart; use a shared Redis-backed limiter before multi-instance production.
 8. **Static HTML opened directly via `file://`:** Browsers block or restrict `credentials: 'include'` CORS requests from `null` origin; always serve `frontend/` over HTTP (e.g., `python -m http.server 3000`).
 
 ---
@@ -93,14 +102,15 @@ This document is the single source of truth for what exists, what has actually b
 
 | Check | Status | Details |
 |---|---|---|
-| Frontend JS syntax (`node --check`) | **PASSED** | 5 external JS files + 12 inline `<script>` blocks, 0 errors |
+| GitHub Actions frontend JS syntax | **PASSED** | All `.js` and `.mjs` files under `frontend/` passed `node --check` on verified revision |
 | Local HTML `src`/`href` integrity | **PASSED** | 138 local references checked, 0 broken links |
 | i18n dictionary key parity | **PASSED** | All 6 languages (`en`, `es`, `hi`, `pt`, `zh`, `fr`) have 46/46 keys |
 | Java static checks (package/brace balance) | **PASSED** | 95 `.java` files checked, 0 unbalanced braces |
 | Secret scan prior to Git commit | **PASSED** | Zero real API keys, DB passwords, JWT secrets, or `.env` committed; `JwtService` fails fast if `JWT_SECRET` (< 32 bytes) is unset; `docker-compose.yml` requires `DB_PASSWORD` via `.env` |
-| `mvn compile` / `mvn test` | **NOT RUN** | `mvn` was not on PATH in the original environment |
-| Flyway migration vs PostgreSQL | **NOT RUN** | `psql` / `docker` were not on PATH in the original environment |
-| Live API + browser E2E tests | **NOT RUN** | Pending running backend + PostgreSQL |
+| GitHub Actions Maven tests (Java 17) | **PASSED** | Latest verified revision `737e5bbfd9f09a57d85a14d00981406d826cc3f3`; later commits still need CI completion |
+| Flyway migration vs PostgreSQL | **LOCAL STARTUP PASSED** | User confirmed Spring Boot started with local PostgreSQL after setting DB_PASSWORD and JWT_SECRET; verify Flyway V3 success in startup logs before release |
+| Local browser smoke checks | **PARTIAL** | Homepage, student registration, dashboard, profile save and persistence were manually observed by the user; newer Public Space and recruiter UI changes await manual browser verification; marketplace, payment, and admin workflows remain unverified |
+| Live API + automated browser E2E tests | **NOT VERIFIED** | No full integration/E2E suite currently exists |
 
 ### Backend Test Files Present
 - `backend/src/test/java/com/internconnect/CryptoUtilTest.java` (HMAC-SHA256, OTP shape, SHA-256)
@@ -108,9 +118,9 @@ This document is the single source of truth for what exists, what has actually b
 
 ---
 
-## 6. Exact Next Development Steps
+## 6. Remaining Work / Release Gate
 
-Follow this exact order to verify and finish InternConnect:
+The source branch has received security and payment hardening, but the following release gates remain. Do not mark production-ready until they are completed:
 
 1. **Configure tool paths / start PostgreSQL:**
    - Ensure Java 17+, Maven 3.8+, Node.js, and PostgreSQL 14+ (or `docker compose up -d`) are available.

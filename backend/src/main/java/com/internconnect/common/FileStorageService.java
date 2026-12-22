@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.LinkOption;
 import java.util.Set;
 import java.util.UUID;
 
@@ -41,8 +42,13 @@ public class FileStorageService {
                 throw ApiException.badRequest("Invalid upload path.");
             }
             Files.createDirectories(targetDir);
+            Path realBase = baseDir.toRealPath();
+            Path realTargetDir = targetDir.toRealPath();
+            if (!realTargetDir.startsWith(realBase)) {
+                throw ApiException.badRequest("Invalid upload directory.");
+            }
             String storedName = UUID.randomUUID() + "." + ext;
-            Path target = targetDir.resolve(storedName).normalize();
+            Path target = realTargetDir.resolve(storedName).normalize();
             if (!target.startsWith(targetDir)) {
                 throw ApiException.badRequest("Invalid file destination.");
             }
@@ -56,10 +62,19 @@ public class FileStorageService {
 
     public Path resolve(String folder, String filename) {
         Path p = baseDir.resolve(folder).resolve(filename).normalize();
-        if (!p.startsWith(baseDir) || !Files.exists(p)) {
+        if (!p.startsWith(baseDir) || !Files.isRegularFile(p, LinkOption.NOFOLLOW_LINKS)) {
             throw ApiException.notFound("File not found.");
         }
-        return p;
+        try {
+            Path realBase = baseDir.toRealPath();
+            Path realFile = p.toRealPath();
+            if (!realFile.startsWith(realBase) || !Files.isRegularFile(realFile, LinkOption.NOFOLLOW_LINKS)) {
+                throw ApiException.notFound("File not found.");
+            }
+            return realFile;
+        } catch (IOException e) {
+            throw ApiException.notFound("File not found.");
+        }
     }
 
     public record StoredFile(String fileName, String contentType, long sizeBytes, String url, String extension) {}

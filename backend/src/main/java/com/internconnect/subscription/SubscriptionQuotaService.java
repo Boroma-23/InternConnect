@@ -4,7 +4,7 @@ import com.internconnect.application.ApplicationRepository;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -24,9 +24,9 @@ public class SubscriptionQuotaService {
 
     public Map<String, Object> getUsage(Long userId) {
         SubscriptionPlan plan = resolveActivePlan(userId);
-        Instant monthStart = ZonedDateTime.now(ZoneOffset.UTC).withDayOfMonth(1).toLocalDate()
-                .atStartOfDay(ZoneOffset.UTC).toInstant();
-        long used = appRepo.countByStudentIdAndAppliedAtAfter(userId, monthStart);
+        Instant monthStart = ZonedDateTime.now(ZoneId.of("Asia/Kolkata")).withDayOfMonth(1).toLocalDate()
+                .atStartOfDay(ZoneId.of("Asia/Kolkata")).toInstant();
+        long used = appRepo.countByStudentIdAndAppliedAtGreaterThanEqual(userId, monthStart);
         int limit = plan.getMonthlyLimit();
         boolean canApply = limit < 0 || used < limit;
 
@@ -37,7 +37,9 @@ public class SubscriptionQuotaService {
         m.put("monthlyLimit", limit);
         m.put("usedThisMonth", used);
         m.put("canApply", canApply);
-        m.put("status", "ACTIVE");
+        m.put("status", subRepo.findTopByUserIdAndStatusOrderByCreatedAtDesc(userId, "ACTIVE")
+                .filter(s -> s.getEndsAt() != null && !Instant.now().isBefore(s.getEndsAt()))
+                .map(s -> "EXPIRED").orElse("ACTIVE"));
         return m;
     }
 

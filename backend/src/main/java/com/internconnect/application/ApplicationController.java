@@ -66,6 +66,9 @@ public class ApplicationController {
     @PreAuthorize("hasRole('STUDENT')")
     @Transactional
     public ApiResponse<Map<String, Object>> apply(@AuthenticationPrincipal AuthPrincipal p, @Valid @RequestBody ApplyReq req) {
+        // Serialize applications for this student so concurrent requests cannot exceed the monthly plan quota.
+        userRepo.findLockedById(p.userId())
+                .orElseThrow(() -> ApiException.unauthorized("Student account unavailable."));
         Internship listing = internshipRepo.findById(req.internshipId())
                 .orElseThrow(() -> ApiException.notFound("Internship not found."));
         if (!"ACTIVE".equals(listing.getStatus())) {
@@ -140,7 +143,15 @@ public class ApplicationController {
             throw ApiException.forbidden("You can only manage applicants for your own listings.");
         }
         String next = req.status().trim().toUpperCase();
-        if (!VALID_STATUSES.contains(next)) throw ApiException.badRequest("Invalid status: " + next);
+        if (!Set.of("UNDER_REVIEW", "SHORTLISTED", "INTERVIEW", "SELECTED", "REJECTED").contains(next)) {
+            throw ApiException.badRequest("Recruiters may set an application to UNDER_REVIEW, SHORTLISTED, INTERVIEW, SELECTED, or REJECTED.");
+        }
+        if ("WITHDRAWN".equals(a.getStatus())) {
+            throw ApiException.conflict("A withdrawn application cannot be changed by a recruiter.");
+        }
+        if (Set.of("SELECTED", "REJECTED").contains(a.getStatus())) {
+            throw ApiException.conflict("A final application decision cannot be changed.");
+        }
         a.setStatus(next);
         if (req.interviewAt() != null) a.setInterviewAt(req.interviewAt());
         if (req.interviewNotes() != null) a.setInterviewNotes(req.interviewNotes());
