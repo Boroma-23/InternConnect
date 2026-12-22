@@ -52,7 +52,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                             res.setStatus(HttpServletResponse.SC_FORBIDDEN);
                             res.setCharacterEncoding("UTF-8");
                             res.setContentType("application/json");
-                            res.getWriter().write("{\\"success\\":false,\\"message\\":\\"Password change required before using this account.\\",\\"errorCode\\":\\"PASSWORD_CHANGE_REQUIRED\\"}");
+                            res.getWriter().write("{\"success\":false,\"message\":\"Password change required before using this account.\",\"errorCode\":\"PASSWORD_CHANGE_REQUIRED\"}");
                             return;
                         }
                         AuthPrincipal principal = new AuthPrincipal(user.getId(), user.getEmail(), user.getRole(), sid);
