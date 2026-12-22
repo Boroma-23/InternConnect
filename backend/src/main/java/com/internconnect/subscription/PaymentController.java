@@ -7,6 +7,7 @@ import com.internconnect.common.ApiResponse;
 import com.internconnect.common.AuditService;
 import com.internconnect.common.PageResponse;
 import com.internconnect.common.CryptoUtil;
+import com.internconnect.config.AppProperties;
 import com.internconnect.config.JwtAuthFilter.AuthPrincipal;
 import com.internconnect.notification.NotificationService;
 import jakarta.validation.Valid;
@@ -31,11 +32,12 @@ public class PaymentController {
     private final NotificationService notifications;
     private final AuditService audit;
     private final ObjectMapper mapper;
+    private final AppProperties props;
 
     public PaymentController(PaymentRepository paymentRepo, SubscriptionPlanRepository planRepo,
                              SubscriptionRepository subRepo, WebhookEventRepository webhookRepo,
                              RazorpayClientService razorpay, NotificationService notifications,
-                             AuditService audit, ObjectMapper mapper) {
+                             AuditService audit, ObjectMapper mapper, AppProperties props) {
         this.paymentRepo = paymentRepo;
         this.planRepo = planRepo;
         this.subRepo = subRepo;
@@ -44,6 +46,7 @@ public class PaymentController {
         this.notifications = notifications;
         this.audit = audit;
         this.mapper = mapper;
+        this.props = props;
     }
 
     public record VerifyReq(
@@ -138,10 +141,11 @@ public class PaymentController {
                 next.setPlanId(plan.getId());
                 next.setStatus("ACTIVE");
                 next.setStartsAt(Instant.now());
-                next.setEndsAt(Instant.now().plus(30, ChronoUnit.DAYS));
+                int days = Math.max(1, props.getRazorpay().getSubscriptionDays());
+                next.setEndsAt(Instant.now().plus(days, ChronoUnit.DAYS));
                 subRepo.save(next);
                 notifications.notify(pay.getUserId(), "SUBSCRIPTION", "Subscription Activated",
-                        "Your " + plan.getName() + " plan is now active for 30 days.");
+                        "Your " + plan.getName() + " plan is now active for " + days + " days.");
             });
         } else {
             notifications.notify(pay.getUserId(), "PAYMENT", "Payment Verified",
