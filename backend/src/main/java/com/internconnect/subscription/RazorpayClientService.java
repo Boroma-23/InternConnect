@@ -52,6 +52,7 @@ public class RazorpayClientService {
                     .uri(URI.create("https://api.razorpay.com/v1/orders"))
                     .header("Authorization", "Basic " + auth)
                     .header("Content-Type", "application/json")
+                    .timeout(java.time.Duration.ofSeconds(10))
                     .POST(HttpRequest.BodyPublishers.ofString(json))
                     .build();
             HttpResponse<String> resp = http.send(req, HttpResponse.BodyHandlers.ofString());
@@ -71,6 +72,29 @@ public class RazorpayClientService {
         if (!isConfigured() || orderId == null || paymentId == null || signature == null) return false;
         String expected = CryptoUtil.hmacSha256Hex(props.getRazorpay().getKeySecret(), orderId + "|" + paymentId);
         return CryptoUtil.constantTimeEquals(expected, signature);
+    }
+
+    public boolean verifyCapturedPayment(String paymentId, String expectedOrderId, int expectedAmountPaise, String expectedCurrency) {
+        if (!isConfigured() || paymentId == null || paymentId.isBlank()) return false;
+        try {
+            String auth = Base64.getEncoder().encodeToString(
+                    (props.getRazorpay().getKeyId() + ":" + props.getRazorpay().getKeySecret()).getBytes(StandardCharsets.UTF_8));
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create("https://api.razorpay.com/v1/payments/" + paymentId))
+                    .header("Authorization", "Basic " + auth)
+                    .timeout(java.time.Duration.ofSeconds(10))
+                    .GET()
+                    .build();
+            HttpResponse<String> resp = http.send(req, HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() < 200 || resp.statusCode() >= 300) return false;
+            JsonNode payment = mapper.readTree(resp.body());
+            return "captured".equalsIgnoreCase(payment.path("status").asText())
+                    && expectedOrderId.equals(payment.path("order_id").asText())
+                    && expectedAmountPaise == payment.path("amount").asInt(-1)
+                    && expectedCurrency.equalsIgnoreCase(payment.path("currency").asText());
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     public boolean verifyWebhookSignature(String rawBody, String signatureHeader) {

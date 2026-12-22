@@ -127,6 +127,9 @@ public class AdminController {
                                                 @Valid @RequestBody StatusReq req, HttpServletRequest http) {
         Internship i = internshipRepo.findById(id).orElseThrow(() -> ApiException.notFound("Listing not found."));
         String next = req.status().trim().toUpperCase();
+        if (!Set.of("DRAFT", "PENDING_APPROVAL", "ACTIVE", "PAUSED", "CLOSED", "REJECTED").contains(next)) {
+            throw ApiException.badRequest("Invalid internship status.");
+        }
         i.setStatus(next);
         internshipRepo.save(i);
         audit.record(admin.userId(), admin.email(), "INTERNSHIP_MODERATED", "INTERNSHIP", String.valueOf(id),
@@ -145,7 +148,11 @@ public class AdminController {
     public ApiResponse<Report> resolveReport(@AuthenticationPrincipal AuthPrincipal admin, @PathVariable Long id,
                                              @Valid @RequestBody StatusReq req, HttpServletRequest http) {
         Report r = reportRepo.findById(id).orElseThrow(() -> ApiException.notFound("Report not found."));
-        r.setStatus(req.status().trim().toUpperCase());
+        String next = req.status().trim().toUpperCase();
+        if (!Set.of("RESOLVED", "DISMISSED").contains(next)) {
+            throw ApiException.badRequest("Report status must be RESOLVED or DISMISSED.");
+        }
+        r.setStatus(next);
         r.setResolvedBy(admin.userId());
         r.setResolvedAt(Instant.now());
         r = reportRepo.save(r);

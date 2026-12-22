@@ -54,7 +54,7 @@ internconnect/
 4. **Multilingual Support (`en`, `es`, `hi`, `pt`, `zh`, `fr`):** Persisted preferences across UI labels, forms, and messages; switching to **French** requires explicit email OTP verification and writes an audit log entry.
 5. **Subscriptions & Razorpay:** Free (₹0, 1 app/mo), Bronze (₹100, 3/mo), Silver (₹300, 5/mo), Gold (₹1,000, unlimited). Server creates orders, verifies HMAC-SHA256 signatures, handles webhooks idempotently (`webhook_events`), and never trusts client payment success messages.
 6. **Resume Builder:** Free multi-template editing (`classic`, `modern`, `compact`) and live preview; **₹50** PDF download (Apache PDFBox) separately gated by email OTP + verified `CAPTURED` payment.
-7. **Public Space:** Configurable connection-based daily posting limits stored in `app_settings` (defaults: `0 connections → 0/day`, `1–2 → 1/day`, `3–10 → 2/day`, `10+ → unlimited`), `PUBLIC` / `CONNECTIONS_ONLY` visibility, media upload validation, comments, likes, and moderation reports.
+7. **Public Space:** Configurable connection-based daily posting limits stored in `app_settings` (defaults: `0 connections → 0/day`, `1 → 1/day`, `2–5 → 2/day`, `6–10 → 5/day`, `more than 10 → unlimited`), `PUBLIC` / `CONNECTIONS_ONLY` visibility, media upload validation, comments, likes, and moderation reports.
 8. **Admin Panel:** Protected `/api/v1/admin/**` endpoints with real database analytics, user suspension, internship approval/rejection, report resolution, payments view, and audit log viewer.
 
 ## Local Setup
@@ -69,7 +69,7 @@ cp .env.example .env
 ```bash
 docker compose up -d
 ```
-Or point `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD` to your existing PostgreSQL 14+ instance. Flyway automatically applies `V1__init_schema.sql` and `V2__seed_data.sql` on backend startup.
+Or point `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD` to your existing PostgreSQL 14+ instance. Flyway automatically applies all versioned migrations (`V1`, `V2`, and later migrations) on backend startup.
 
 ### 3. Run the Spring Boot Backend
 ```bash
@@ -84,10 +84,9 @@ mvn spring-boot:run
 ### 4. Run the Frontend
 Serve `frontend/` over HTTP (so cookies/CORS work cleanly):
 ```bash
-cd frontend
-python -m http.server 3000
+node frontend/dev-server.mjs
 ```
-Open `http://localhost:3000`. Override the API URL if needed with `<meta name="ic-api-base" content="https://your-api.example/api/v1" />`.
+Open `http://localhost:3000`. The development server proxies `/api/` and `/actuator/` to Spring Boot on port 8080. Set `API_TARGET` if the backend runs elsewhere.
 
 ## Honest Notes on Seed Data & Verification
 - `V2__seed_data.sql` seeds the 4 subscription plans, configurable Public Space rules (`app_settings`), and 3 clearly labelled `(Demo)` companies. No fabricated users, payment records, applications, or fake analytics are inserted.

@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.*;
 
@@ -67,15 +67,19 @@ public class PublicSpaceController {
             @RequestParam(defaultValue = "10") int size
     ) {
         PageRequest pr = PageRequest.of(Math.max(0, page), Math.min(50, Math.max(1, size)));
-        Page<Post> pg = (p == null)
-                ? postRepo.findByDeletedFalseAndVisibilityOrderByCreatedAtDesc("PUBLIC", pr)
-                : postRepo.findByDeletedFalseOrderByCreatedAtDesc(pr);
         Long viewerId = p != null ? p.userId() : null;
-        Set<Long> connectedIds = viewerId != null ? connectedSet(viewerId) : Set.of();
+        Page<Post> pg;
+        if (p == null) {
+            pg = postRepo.findByDeletedFalseAndVisibilityOrderByCreatedAtDesc("PUBLIC", pr);
+        } else if (p.role() == User.Role.ADMIN) {
+            pg = postRepo.findByDeletedFalseOrderByCreatedAtDesc(pr);
+        } else {
+            Set<Long> visibleAuthorIds = connectedSet(viewerId);
+            visibleAuthorIds.add(viewerId);
+            pg = postRepo.findVisibleToAuthors(visibleAuthorIds, pr);
+        }
 
         List<Map<String, Object>> dtos = pg.getContent().stream()
-                .filter(post -> "PUBLIC".equals(post.getVisibility())
-                        || (viewerId != null && (post.getAuthorId().equals(viewerId) || connectedIds.contains(post.getAuthorId()) || p.role() == User.Role.ADMIN)))
                 .map(post -> toPostDto(post, viewerId))
                 .toList();
         return ApiResponse.ok(new PageResponse<>(dtos, pg.getNumber(), pg.getSize(), pg.getTotalElements(), pg.getTotalPages(), pg.isLast()));
@@ -138,6 +142,7 @@ public class PublicSpaceController {
     @Transactional
     public ApiResponse<Map<String, Object>> toggleLike(@AuthenticationPrincipal AuthPrincipal p, @PathVariable Long id) {
         Post post = postRepo.findById(id).orElseThrow(() -> ApiException.notFound("Post not found."));
+        if (!canViewPost(post, p)) throw ApiException.notFound("Post not found.");
         var existing = likeRepo.findByPostIdAndUserId(id, p.userId());
         boolean liked;
         if (existing.isPresent()) {
@@ -157,7 +162,10 @@ public class PublicSpaceController {
     }
 
     @GetMapping("/posts/{id}/comments")
-    public ApiResponse<List<Map<String, Object>>> listComments(@PathVariable Long id) {
+    public ApiResponse<List<Map<String, Object>>> listComments(@PathVariable Long id,
+                                                                  @AuthenticationPrincipal AuthPrincipal p) {
+        Post post = postRepo.findById(id).orElseThrow(() -> ApiException.notFound("Post not found."));
+        if (!canViewPost(post, p)) throw ApiException.notFound("Post not found.");
         List<Map<String, Object>> list = commentRepo.findByPostIdAndDeletedFalseOrderByCreatedAtAsc(id).stream().map(c -> {
             User author = userRepo.findById(c.getAuthorId()).orElse(null);
             Map<String, Object> m = new LinkedHashMap<>();
@@ -177,6 +185,14 @@ public class PublicSpaceController {
     @Transactional
     public ApiResponse<Comment> addComment(@AuthenticationPrincipal AuthPrincipal p, @PathVariable Long id, @Valid @RequestBody CommentReq req) {
         Post post = postRepo.findById(id).orElseThrow(() -> ApiException.notFound("Post not found."));
+        if (!canViewPost(post, p) || post.isDeleted()) throw ApiException.notFound("Post not found.");
+        if (req.parentCommentId() != null) {
+            Comment parent = commentRepo.findById(req.parentCommentId())
+                    .orElseThrow(() -> ApiException.badRequest("Parent comment not found."));
+            if (!parent.getPostId().equals(id) || parent.isDeleted()) {
+                throw ApiException.badRequest("Parent comment must belong to this post and be active.");
+            }
+        }
         Comment c = new Comment();
         c.setPostId(id);
         c.setAuthorId(p.userId());
@@ -189,7 +205,18 @@ public class PublicSpaceController {
         return ApiResponse.ok("Comment posted.", c);
     }
 
+    private boolean canViewPost(Post post, AuthPrincipal viewer) {
+        if (post.isDeleted()) return false;
+        if ("PUBLIC".equals(post.getVisibility())) return true;
+        return viewer != null && (post.getAuthorId().equals(viewer.userId())
+                || viewer.role() == User.Role.ADMIN
+                || connectedSet(viewer.userId()).contains(post.getAuthorId()));
+    }
+
     private void enforcePostingQuota(Long userId) {
+        // Serialize writes per user so parallel requests cannot both pass the daily quota check.
+        userRepo.findLockedById(userId)
+                .orElseThrow(() -> ApiException.unauthorized("Account unavailable."));
         Map<String, Object> q = computeQuota(userId);
         int limit = ((Number) q.get("dailyLimit")).intValue();
         long used = ((Number) q.get("postsToday")).longValue();
@@ -203,14 +230,20 @@ public class PublicSpaceController {
         long connections = connRepo.countForUser(userId);
         int t0Max = intSetting("public_space.tier0.max_connections", 0);
         int t0Lim = intSetting("public_space.tier0.daily_limit", 0);
-        int t1Max = intSetting("public_space.tier1.max_connections", 2);
+        int t1Max = intSetting("public_space.tier1.max_connections", 1);
         int t1Lim = intSetting("public_space.tier1.daily_limit", 1);
-        int t2Max = intSetting("public_space.tier2.max_connections", 10);
+        int t2Max = intSetting("public_space.tier2.max_connections", 5);
         int t2Lim = intSetting("public_space.tier2.daily_limit", 2);
-        int t3Lim = intSetting("public_space.tier3.daily_limit", -1);
+        int t3Max = intSetting("public_space.tier3.max_connections", 10);
+        int t3Lim = intSetting("public_space.tier3.daily_limit", 5);
+        int t4Lim = intSetting("public_space.tier4.daily_limit", -1);
 
-        int limit = connections <= t0Max ? t0Lim : connections <= t1Max ? t1Lim : connections <= t2Max ? t2Lim : t3Lim;
-        Instant dayStart = ZonedDateTime.now(ZoneOffset.UTC).toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant();
+        int limit = connections <= t0Max ? t0Lim
+                : connections <= t1Max ? t1Lim
+                : connections <= t2Max ? t2Lim
+                : connections <= t3Max ? t3Lim : t4Lim;
+        ZoneId quotaZone = ZoneId.of("Asia/Kolkata");
+        Instant dayStart = ZonedDateTime.now(quotaZone).toLocalDate().atStartOfDay(quotaZone).toInstant();
         long postsToday = postRepo.countByAuthorIdAndDeletedFalseAndCreatedAtAfter(userId, dayStart);
 
         Map<String, Object> m = new LinkedHashMap<>();
