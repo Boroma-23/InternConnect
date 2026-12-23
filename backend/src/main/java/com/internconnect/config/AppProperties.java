@@ -167,8 +167,22 @@ public class AppProperties {
 
     public static class Storage {
         private String uploadDir = "./uploads";
+        private String cloudName = "";
+        private String apiKey = "";
+        private String apiSecret = "";
         public String getUploadDir() { return uploadDir; }
         public void setUploadDir(String v) { this.uploadDir = v; }
+        public String getCloudName() { return cloudName; }
+        public void setCloudName(String v) { this.cloudName = v; }
+        public String getApiKey() { return apiKey; }
+        public void setApiKey(String v) { this.apiKey = v; }
+        public String getApiSecret() { return apiSecret; }
+        public void setApiSecret(String v) { this.apiSecret = v; }
+        public boolean isCloudinaryConfigured() {
+            return cloudName != null && !cloudName.isBlank()
+                    && apiKey != null && !apiKey.isBlank()
+                    && apiSecret != null && !apiSecret.isBlank();
+        }
     }
 
     public static class Network {
