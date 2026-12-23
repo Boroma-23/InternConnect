@@ -1,48 +1,56 @@
 # InternConnect production readiness and deployment
 
 ## Current architecture
-- Frontend: static HTML/CSS/JavaScript, deployed separately on Vercel.
+- Frontend: static HTML/CSS/JavaScript on Vercel.
 - Backend: Java 17 / Spring Boot 3.3.5, Docker image in `backend/Dockerfile`.
 - Database: PostgreSQL on Neon; Flyway migrations live in `backend/src/main/resources/db/migration`.
-- Payment provider: Razorpay. Keep Test Mode credentials until end-to-end test verification.
-- Email: SMTP-compatible configuration; Resend SMTP can be used after sender-domain verification.
-- File storage: current implementation writes to local disk. This is not durable on an ephemeral container and must be backed by a persistent disk or replaced with an object-storage adapter before production media uploads are enabled.
+- Payments: Razorpay integration is present; keep Test Mode until order, signature, webhook and refund/support workflows are verified.
+- Email: the current release supports Brevo's HTTPS transactional email API. This avoids SMTP egress restrictions on Render Free. OTP is not production-verified until a real delivery and verification flow succeeds.
+- File storage: uploads currently write to local disk. Render Free's filesystem is ephemeral; files can disappear on restart/redeploy. Durable object storage or an explicitly provisioned persistent disk is a launch blocker for user-generated media and resumes.
+
+## Deployment state and known gates
+The service has previously started on Render, connected to Neon, and validated the existing Flyway schema. That verifies startup only; it does not establish full production readiness or successful end-to-end user journeys.
+
+The free-tier Render service has ephemeral storage. Do not promise durable resumes, avatars, company logos or post media until object storage/persistent disk is implemented and tested. Prefer an object-storage adapter for the free-tier deployment.
 
 ## Render configuration
-A Render Blueprint is provided at repository root in `render.yaml`. Review it before applying. Set the database connection values, CORS origin, sender address and provider secrets in Render's environment dashboard. Never commit real credentials.
+Set all secrets in the Render environment dashboard, never in Git:
+- `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`
+- `JWT_SECRET` (at least 32 random bytes), `OTP_PEPPER` (independent random secret)
+- `CORS_ALLOWED_ORIGINS` (exact Vercel production origin; add preview origins only if required)
+- `MAIL_PROVIDER=brevo`, `BREVO_API_KEY`, `MAIL_FROM` (verified Brevo sender), `APP_PUBLIC_URL`
+- Razorpay test credentials and webhook secret until sandbox tests pass
 
-The provided free-tier blueprint uses ephemeral storage. Do not accept production uploads until a persistent disk or object-storage adapter has been configured. A successful container deployment alone does not make file uploads production-safe.
-
-For the first administrator, set `BOOTSTRAP_ADMIN_EMAIL` and a strong one-time `BOOTSTRAP_ADMIN_PASSWORD` in the provider dashboard before first startup. After confirming the administrator can sign in, remove both variables from the service environment and rotate the password through the application. The bootstrap runner creates an admin only when no admin exists.
+Keep `MAIL_ALLOW_UNSENT_OTP=false`. The backend should fail the OTP operation if the provider rejects the delivery, rather than silently accepting an undelivered code.
 
 ## Neon database
-1. Create/confirm the production database and obtain its pooled or direct connection details from Neon.
-2. Configure `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD` as Render secrets.
-3. Review all Flyway SQL migrations before first startup. The app uses `ddl-auto: validate`; Flyway is responsible for schema creation.
-4. Take a Neon restore point/branch before production migration. Verify the schema and seed rows after migration.
-5. Do not run migrations against production until the target branch/database is explicitly confirmed.
+1. Confirm the exact Neon project/branch used by Render.
+2. Review migrations and create a Neon restore point/branch before schema changes.
+3. Confirm schema version and seed data after deployment.
+4. Verify backup/restore procedure. Do not run destructive SQL against the production branch.
 
 ## Email
-Set `MAIL_ENABLED=true` only after a verified sender is configured. For Resend SMTP use host `smtp.resend.com`, port 465, username `resend`, and the API key as SMTP password. Set `MAIL_FROM` to a verified sender address. The application must not be considered OTP-ready while mail delivery is disabled.
+Use Brevo's HTTPS API provider (`MAIL_PROVIDER=brevo`) on Render Free; SMTP ports are not a viable dependency on that host. Verify the sender identity in Brevo and run a real request/recovery OTP test against an account you control. Check delivery status and spam placement. Test recipient eligibility before relying on evaluator addresses.
 
-## Razorpay
-Order creation is restricted in application code to 05:00–11:45 Asia/Kolkata; webhook delivery and verification remain available outside that window. Use Test Mode keys initially. Configure a webhook URL ending in `/api/v1/payments/webhook` and subscribe to `payment.captured` and `payment.failed`. Store the webhook secret separately from the API key secret. Verify order amount/currency, payment signature and captured status in test transactions before considering live mode. Do not enable live payments without explicit account-owner approval and KYC.
+## Payments
+Use Razorpay Test Mode first. Configure the webhook URL ending in `/api/v1/payments/webhook`; subscribe to `payment.captured` and `payment.failed`. Verify amount/currency, signature, captured status, duplicate webhook handling and subscription activation/expiry with sandbox transactions. Do not enable live mode without account-owner approval and completed KYC.
 
 ## Security checklist
-- Generate a unique JWT secret (at least 32 random bytes) and store it only in provider secrets.
-- Restrict CORS to the exact deployed Vercel origin(s).
-- Enable HTTPS; do not trust client-supplied IP forwarding headers unless the proxy is configured.
-- Configure mail delivery before enabling OTP-dependent flows.
-- Configure durable private file storage and authorization before accepting resumes.
-- Verify database backups/restore, rate limiting, session revocation, OTP delivery and webhook idempotency.
-- Run browser end-to-end tests for student, recruiter and admin roles before public launch.
+- JWT secret and OTP pepper are independent high-entropy secrets stored only in provider secret settings.
+- CORS is restricted to exact deployed origins.
+- HTTPS is enabled; proxy forwarding trust matches Render's proxy behavior.
+- Spring Boot's generated in-memory development user is disabled; authentication uses the application's JWT/session flow.
+- Auth endpoints, role checks, session revocation, OTP expiry/attempt limits and rate limits are tested.
+- Private resume access is owner/recruiter/admin authorized; public media folders are explicitly allow-listed.
+- Upload persistence, type/size validation and malware scanning are considered before enabling public uploads.
+- Admin bootstrap credentials are one-time only and removed/rotated after initial setup.
+- Database backup/restore and browser E2E flows are verified.
 
-## Known external dependencies / launch gates
-The source code can be built and unit-tested without provider accounts, but real email, Razorpay transactions, public hosting, custom domain verification and durable media storage cannot be verified without the corresponding owner-controlled configuration. Do not advertise these as operational until tested against the real provider.
+## Remaining launch gates
+A successful container deployment and green CI do not verify the complete application. Before calling the service production-ready, run browser E2E tests for student, recruiter and admin journeys; verify OTP delivery; test Razorpay sandbox/webhooks; verify durable storage; and inspect production logs/alerts. External-provider credentials and owner-controlled account verification cannot be completed by code changes alone.
 
 ## Client address, rate limiting and auth endpoint exposure
-
-- `ClientIpResolver` resolves the caller address for rate limiting, audit logs and login history. Render sets the **first** `X-Forwarded-For` entry to the real client address, so `forwarded-for-position: first` is the default. Behind an append-only proxy set `FORWARDED_FOR_POSITION=last`; with an append-only proxy the first entry is client-supplied and reading it would let a caller choose its own bucket.
-- `RateLimitFilter` enforces a per-client limit (25 auth / 180 general per minute) **and** a platform ceiling (3000 auth / 20000 general per minute). The ceiling is what makes header spoofing useless: rotating the header moves a caller between buckets but not past the total. CORS preflight is never rate limited.
-- Only the seven pre-session auth endpoints are public. `/api/v1/auth/password/change` and everything else under `/api/v1/auth/**` require a session.
-- `release/**` pushes are not covered by the CI push trigger (only pull requests to it are). Add `"release/**"` to the push trigger so a broken tip cannot sit undeployed-but-green.
+- `ClientIpResolver` resolves caller addresses for rate limiting, audit logs and login history. Render's first `X-Forwarded-For` entry is treated as the client address; change the position only if the proxy topology changes.
+- `RateLimitFilter` applies per-client limits and platform ceilings; CORS preflight is excluded.
+- Only the seven pre-session auth endpoints are public. Password change and other auth routes require a session.
+- CI should run on pushes to the deployed release branch as well as pull requests, so a deployed branch tip cannot remain unchecked.
