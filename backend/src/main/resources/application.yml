@@ -113,6 +113,9 @@ app:
     app-url: ${APP_PUBLIC_URL:http://localhost:3000}
   storage:
     upload-dir: ${UPLOAD_DIR:./uploads}
+    cloud-name: ${CLOUDINARY_CLOUD_NAME:}
+    api-key: ${CLOUDINARY_API_KEY:}
+    api-secret: ${CLOUDINARY_API_SECRET:}
   public-space:
     # Overridden at runtime by app_settings table rows when present
     tier0-max-connections: 0
