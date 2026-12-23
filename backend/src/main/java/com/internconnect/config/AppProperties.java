@@ -128,11 +128,13 @@ public class AppProperties {
         private String replyTo = "";
         private String provider = "";
         private String resendApiKey = "";
+        private String brevoApiKey = "";
+        private String brevoApiUrl = "https://api.brevo.com/v3/smtp/email";
         private String resendApiUrl = "https://api.resend.com/emails";
         private int maxAttempts = 3;
         private boolean allowUnsentOtp = false;
         private String appUrl = "http://localhost:3000";
-        /** log | smtp | resend. Backward compatible: MAIL_ENABLED=true with no provider means smtp. */
+        /** log | smtp | resend | brevo. Backward compatible: MAIL_ENABLED=true with no provider means smtp. */
         public String effectiveProvider() {
             if (provider != null && !provider.isBlank()) return provider.trim().toLowerCase();
             return enabled ? "smtp" : "log";
@@ -143,6 +145,10 @@ public class AppProperties {
         public void setReplyTo(String v) { this.replyTo = v; }
         public String getProvider() { return provider; }
         public void setProvider(String v) { this.provider = v; }
+        public String getBrevoApiKey() { return brevoApiKey; }
+        public void setBrevoApiKey(String v) { this.brevoApiKey = v; }
+        public String getBrevoApiUrl() { return brevoApiUrl; }
+        public void setBrevoApiUrl(String v) { this.brevoApiUrl = v; }
         public String getResendApiKey() { return resendApiKey; }
         public void setResendApiKey(String v) { this.resendApiKey = v; }
         public String getResendApiUrl() { return resendApiUrl; }
