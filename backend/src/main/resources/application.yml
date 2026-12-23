@@ -2,6 +2,11 @@ server:
   port: ${SERVER_PORT:8080}
 
 spring:
+  # This application authenticates exclusively through its database-backed JWT/session filter.
+  # Do not let Boot provision the insecure development in-memory user on production startup.
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
   application:
     name: internconnect-backend
   datasource:
