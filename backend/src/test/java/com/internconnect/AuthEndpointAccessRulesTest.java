@@ -16,13 +16,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
-import org.springframework.http.ResponseEntity;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -34,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * and which paths still demand one.
  */
 @WebMvcTest(
-        controllers = AuthEndpointAccessRulesTest.ProbeController.class,
+        controllers = AuthProbeController.class,
         excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE,
                 classes = {JwtAuthFilter.class, RateLimitFilter.class}))
 @Import({SecurityConfig.class, AuthEndpointAccessRulesTest.Beans.class})
@@ -60,21 +55,6 @@ class AuthEndpointAccessRulesTest {
         RateLimitFilter rateLimitFilter(AppProperties props) {
             return new RateLimitFilter(props);
         }
-    }
-
-    @RestController
-    @RequestMapping("/api/v1")
-    static class ProbeController {
-        @PostMapping("/auth/register") ResponseEntity<Void> register() { return ResponseEntity.ok().build(); }
-        @PostMapping("/auth/login") ResponseEntity<Void> login() { return ResponseEntity.ok().build(); }
-        @PostMapping("/auth/login/verify-otp") ResponseEntity<Void> verify() { return ResponseEntity.ok().build(); }
-        @PostMapping("/auth/refresh") ResponseEntity<Void> refresh() { return ResponseEntity.ok().build(); }
-        @PostMapping("/auth/logout") ResponseEntity<Void> logout() { return ResponseEntity.ok().build(); }
-        @PostMapping("/auth/recovery/request") ResponseEntity<Void> recoveryRequest() { return ResponseEntity.ok().build(); }
-        @PostMapping("/auth/recovery/reset") ResponseEntity<Void> recoveryReset() { return ResponseEntity.ok().build(); }
-        @PostMapping("/auth/password/change") ResponseEntity<Void> passwordChange() { return ResponseEntity.ok().build(); }
-        @GetMapping("/admin/ping") ResponseEntity<Void> adminPing() { return ResponseEntity.ok().build(); }
-        @GetMapping("/students/me") ResponseEntity<Void> studentMe() { return ResponseEntity.ok().build(); }
     }
 
     private static void expectDenied(ResultActions actions) throws Exception {
