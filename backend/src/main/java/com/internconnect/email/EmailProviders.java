@@ -44,6 +44,7 @@ public class EmailProviders {
     public EmailProvider active() {
         return switch (props.getMail().effectiveProvider()) {
             case "resend" -> resend();
+            case "brevo" -> brevo();
             case "smtp" -> smtp();
             default -> logOnly();
         };
@@ -117,6 +118,68 @@ public class EmailProviders {
                 }
             }
         };
+    }
+
+    EmailProvider brevo() {
+        return new EmailProvider() {
+            public String name() { return "brevo"; }
+            public SendResult send(OutgoingEmail e) {
+                String key = props.getMail().getBrevoApiKey();
+                if (key == null || key.isBlank()) return SendResult.rejected("BREVO_API_KEY is not configured.");
+                try {
+                    Map<String, Object> sender = new LinkedHashMap<>();
+                    sender.put("name", e.fromName());
+                    sender.put("email", e.fromAddress());
+                    Map<String, Object> recipient = new LinkedHashMap<>();
+                    recipient.put("email", e.to());
+                    Map<String, Object> body = new LinkedHashMap<>();
+                    body.put("sender", sender);
+                    body.put("to", List.of(recipient));
+                    body.put("subject", e.subject());
+                    body.put("htmlContent", e.html());
+                    body.put("textContent", e.text());
+                    if (e.replyTo() != null && !e.replyTo().isBlank()) {
+                        Map<String, Object> reply = new LinkedHashMap<>();
+                        reply.put("email", e.replyTo());
+                        body.put("replyTo", reply);
+                    }
+                    HttpRequest req = HttpRequest.newBuilder(URI.create(props.getMail().getBrevoApiUrl()))
+                            .header("api-key", key)
+                            .header("Content-Type", "application/json")
+                            .timeout(Duration.ofSeconds(12))
+                            .POST(HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(body)))
+                            .build();
+                    HttpResponse<String> resp = http.send(req, HttpResponse.BodyHandlers.ofString());
+                    return interpretBrevo(resp.statusCode(), resp.body());
+                } catch (java.io.IOException ex) {
+                    return SendResult.transientFailure("Brevo unreachable");
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                    return SendResult.transientFailure("Interrupted");
+                }
+            }
+        };
+    }
+
+    SendResult interpretBrevo(int status, String body) {
+        if (status >= 200 && status < 300) {
+            try {
+                String id = mapper.readTree(body).path("messageId").asText(null);
+                return id == null || id.isBlank() ? SendResult.rejected("Brevo returned no message id") : SendResult.ok(id);
+            } catch (Exception ex) {
+                return SendResult.rejected("Unparseable Brevo response");
+            }
+        }
+        String detail = "Brevo HTTP " + status;
+        try {
+            var json = mapper.readTree(body);
+            String message = json.path("message").asText("");
+            String code = json.path("code").asText("");
+            if (!code.isBlank()) detail += " " + code;
+            if (!message.isBlank()) detail += ": " + message;
+        } catch (Exception ignored) { }
+        if (detail.length() > 400) detail = detail.substring(0, 400);
+        return status == 429 || status >= 500 ? SendResult.transientFailure(detail) : SendResult.rejected(detail);
     }
 
     SendResult interpretResend(int status, String body) {
