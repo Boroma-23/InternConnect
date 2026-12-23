@@ -54,8 +54,9 @@ public class FileStorageService {
 
     private StoredFile storeInCloud(MultipartFile file, String folder, String storedName, String ext, String contentType) {
         try {
-            String publicId = "internconnect/" + folder + "/" + storedName.substring(0, storedName.lastIndexOf('.'));
             String resourceType = ext.equals("pdf") ? "raw" : (Set.of("mp4", "webm").contains(ext) ? "video" : "image");
+            String publicId = "internconnect/" + folder + "/" + storedName.substring(0, storedName.lastIndexOf('.'))
+                    + (resourceType.equals("raw") ? "." + ext : "");
             boolean privateAsset = folder.equals("resumes-private");
             Map<?, ?> result = cloudinary.uploader().upload(file.getBytes(), ObjectUtils.asMap(
                     "public_id", publicId,
@@ -94,7 +95,7 @@ public class FileStorageService {
 
     public String privateResumeUrl(String filename) {
         if (!cloudEnabled) throw ApiException.notFound("File not found.");
-        String publicId = "internconnect/resumes-private/" + filename.substring(0, filename.lastIndexOf('.'));
+        String publicId = "internconnect/resumes-private/" + filename;
         return cloudinary.url().resourceType("raw").type("authenticated").secure(true)
                 .signed(true).generate(publicId);
     }
