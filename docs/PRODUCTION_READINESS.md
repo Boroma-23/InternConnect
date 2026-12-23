@@ -39,3 +39,10 @@ Order creation is restricted in application code to 05:00–11:45 Asia/Kolkata; 
 
 ## Known external dependencies / launch gates
 The source code can be built and unit-tested without provider accounts, but real email, Razorpay transactions, public hosting, custom domain verification and durable media storage cannot be verified without the corresponding owner-controlled configuration. Do not advertise these as operational until tested against the real provider.
+
+## Client address, rate limiting and auth endpoint exposure
+
+- `ClientIpResolver` resolves the caller address for rate limiting, audit logs and login history. Render sets the **first** `X-Forwarded-For` entry to the real client address, so `forwarded-for-position: first` is the default. Behind an append-only proxy set `FORWARDED_FOR_POSITION=last`; with an append-only proxy the first entry is client-supplied and reading it would let a caller choose its own bucket.
+- `RateLimitFilter` enforces a per-client limit (25 auth / 180 general per minute) **and** a platform ceiling (3000 auth / 20000 general per minute). The ceiling is what makes header spoofing useless: rotating the header moves a caller between buckets but not past the total. CORS preflight is never rate limited.
+- Only the seven pre-session auth endpoints are public. `/api/v1/auth/password/change` and everything else under `/api/v1/auth/**` require a session.
+- `release/**` pushes are not covered by the CI push trigger (only pull requests to it are). Add `"release/**"` to the push trigger so a broken tip cannot sit undeployed-but-green.

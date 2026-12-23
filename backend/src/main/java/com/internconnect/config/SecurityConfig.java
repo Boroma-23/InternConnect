@@ -48,15 +48,26 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(rules -> {
                     rules.requestMatchers("/actuator/health").permitAll();
+                    // Swagger/OpenAPI stays admin-only.
                     rules.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").hasRole("ADMIN");
-                        .requestMatchers("/api/v1/auth/**").permitAll()
-                        .requestMatchers("/api/v1/payments/webhook").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/internships/homepage", "/api/v1/internships", "/api/v1/internships/{id}").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/subscriptions/plans").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/public-space/posts", "/api/v1/public-space/posts/{id}/comments").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/files/**").permitAll()
-                        .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
-                        .anyRequest().authenticated();
+                    // Only the endpoints needed before a session exists are public.
+                    // /api/v1/auth/password/change stays authenticated: it acts on the signed-in user.
+                    rules.requestMatchers(HttpMethod.POST,
+                                    "/api/v1/auth/register",
+                                    "/api/v1/auth/login",
+                                    "/api/v1/auth/login/verify-otp",
+                                    "/api/v1/auth/refresh",
+                                    "/api/v1/auth/logout",
+                                    "/api/v1/auth/recovery/request",
+                                    "/api/v1/auth/recovery/reset").permitAll();
+                    rules.requestMatchers("/api/v1/payments/webhook").permitAll();
+                    rules.requestMatchers(HttpMethod.GET, "/api/v1/internships/homepage", "/api/v1/internships", "/api/v1/internships/{id}").permitAll();
+                    rules.requestMatchers(HttpMethod.GET, "/api/v1/subscriptions/plans").permitAll();
+                    rules.requestMatchers(HttpMethod.GET, "/api/v1/public-space/posts", "/api/v1/public-space/posts/{id}/comments").permitAll();
+                    rules.requestMatchers(HttpMethod.GET, "/api/v1/files/**").permitAll();
+                    rules.requestMatchers("/api/v1/auth/**").authenticated();
+                    rules.requestMatchers("/api/v1/admin/**").hasRole("ADMIN");
+                    rules.anyRequest().authenticated();
                 })
                 .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterAfter(jwtAuthFilter, RateLimitFilter.class);

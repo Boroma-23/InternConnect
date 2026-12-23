@@ -15,6 +15,7 @@ public class AppProperties {
     private Razorpay razorpay = new Razorpay();
     private Mail mail = new Mail();
     private Storage storage = new Storage();
+    private Network network = new Network();
 
     public Cors getCors() { return cors; }
     public Jwt getJwt() { return jwt; }
@@ -22,6 +23,7 @@ public class AppProperties {
     public Razorpay getRazorpay() { return razorpay; }
     public Mail getMail() { return mail; }
     public Storage getStorage() { return storage; }
+    public Network getNetwork() { return network; }
 
     public static class Cors {
         private String allowedOrigins = "http://localhost:8080";
@@ -161,5 +163,31 @@ public class AppProperties {
         private String uploadDir = "./uploads";
         public String getUploadDir() { return uploadDir; }
         public void setUploadDir(String v) { this.uploadDir = v; }
+    }
+
+    public static class Network {
+        private boolean trustForwardedFor = true;
+        private String forwardedForHeader = "X-Forwarded-For";
+        // "first" matches Render, which sets the first entry to the real client address.
+        // Use "last" behind a proxy that only appends the address it observed.
+        private String forwardedForPosition = "first";
+        private int authPerMinute = 25;
+        private int generalPerMinute = 180;
+        private int authGlobalPerMinute = 3000;
+        private int generalGlobalPerMinute = 20000;
+        public boolean isTrustForwardedFor() { return trustForwardedFor; }
+        public void setTrustForwardedFor(boolean v) { this.trustForwardedFor = v; }
+        public String getForwardedForHeader() { return forwardedForHeader; }
+        public void setForwardedForHeader(String v) { this.forwardedForHeader = v; }
+        public String getForwardedForPosition() { return forwardedForPosition; }
+        public void setForwardedForPosition(String v) { this.forwardedForPosition = v; }
+        public int getAuthPerMinute() { return authPerMinute; }
+        public void setAuthPerMinute(int v) { this.authPerMinute = v; }
+        public int getGeneralPerMinute() { return generalPerMinute; }
+        public void setGeneralPerMinute(int v) { this.generalPerMinute = v; }
+        public int getAuthGlobalPerMinute() { return authGlobalPerMinute; }
+        public void setAuthGlobalPerMinute(int v) { this.authGlobalPerMinute = v; }
+        public int getGeneralGlobalPerMinute() { return generalGlobalPerMinute; }
+        public void setGeneralGlobalPerMinute(int v) { this.generalGlobalPerMinute = v; }
     }
 }
