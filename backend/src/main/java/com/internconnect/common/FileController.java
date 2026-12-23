@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.net.URI;
 import java.util.Set;
 
 @RestController
@@ -48,7 +49,7 @@ public class FileController {
 
     @GetMapping("/private/resumes/{filename:.+}")
     @PreAuthorize("hasAnyRole('STUDENT','RECRUITER','ADMIN')")
-    public ResponseEntity<Resource> privateResume(@AuthenticationPrincipal AuthPrincipal principal,
+    public ResponseEntity<?> privateResume(@AuthenticationPrincipal AuthPrincipal principal,
                                                    @PathVariable String filename) throws Exception {
         if (filename.contains("..") || !filename.matches("[A-Za-z0-9-]+\\.pdf")) {
             throw ApiException.notFound("File not found.");
@@ -63,6 +64,10 @@ public class FileController {
                     .anyMatch(a -> url.equals(a.getResumeSnapshotUrl()));
         }
         if (!allowed) throw ApiException.notFound("File not found.");
+        if (storage.isCloudEnabled()) {
+            return ResponseEntity.status(302).location(URI.create(storage.privateResumeUrl(filename)))
+                    .header("Cache-Control", "private, no-store").build();
+        }
         return resource(storage.resolve("resumes-private", filename), false, filename);
     }
 
