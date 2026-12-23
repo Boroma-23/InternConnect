@@ -101,6 +101,8 @@ app:
     reply-to: ${MAIL_REPLY_TO:}
     provider: ${MAIL_PROVIDER:}
     resend-api-key: ${RESEND_API_KEY:}
+    brevo-api-key: ${BREVO_API_KEY:}
+    brevo-api-url: ${BREVO_API_URL:https://api.brevo.com/v3/smtp/email}
     max-attempts: ${MAIL_MAX_ATTEMPTS:3}
     allow-unsent-otp: ${MAIL_ALLOW_UNSENT_OTP:false}
     app-url: ${APP_PUBLIC_URL:http://localhost:3000}
