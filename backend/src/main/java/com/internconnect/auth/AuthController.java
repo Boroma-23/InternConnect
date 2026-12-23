@@ -3,6 +3,7 @@ package com.internconnect.auth;
 import com.internconnect.common.ApiException;
 import com.internconnect.common.ApiResponse;
 import com.internconnect.common.AuditService;
+import com.internconnect.common.ClientIpResolver;
 import com.internconnect.common.CryptoUtil;
 import com.internconnect.config.AppProperties;
 import com.internconnect.config.JwtAuthFilter.AuthPrincipal;
@@ -146,7 +147,7 @@ public class AuthController {
         notifications.notifyAndEmail(user.getId(), user.getEmail(), "SECURITY", "Welcome to InternConnect",
                 "Your " + role.name().toLowerCase() + " account has been created successfully.");
         audit.record(user.getId(), user.getEmail(), "USER_REGISTERED", "USER", String.valueOf(user.getId()),
-                http.getRemoteAddr(), "Role=" + role);
+                ClientIpResolver.resolve(http, props), "Role=" + role);
 
         return ApiResponse.ok("Account created.", issueSession(user, http));
     }
@@ -156,7 +157,7 @@ public class AuthController {
     public ApiResponse<Map<String, Object>> login(@Valid @RequestBody LoginReq req, HttpServletRequest http) {
         String email = req.email().trim().toLowerCase();
         String ua = http.getHeader("User-Agent") == null ? "" : http.getHeader("User-Agent");
-        String ip = http.getRemoteAddr();
+        String ip = ClientIpResolver.resolve(http, props);
         boolean isMobile = isMobileAgent(ua);
         String browser = detectBrowser(ua);
 
@@ -205,8 +206,8 @@ public class AuthController {
         User user = userRepo.findById(ov.getUserId()).orElseThrow(() -> ApiException.unauthorized("User not found."));
         if (user.isSuspended()) throw ApiException.forbidden("Your account is suspended. Please contact support.");
         String ua = http.getHeader("User-Agent") == null ? "" : http.getHeader("User-Agent");
-        logLogin(user.getId(), user.getEmail(), http.getRemoteAddr(), isMobileAgent(ua) ? "MOBILE" : "DESKTOP", detectBrowser(ua), ua, true, false, "Verified via email OTP");
-        audit.record(user.getId(), user.getEmail(), "CHROME_OTP_VERIFIED", "USER", String.valueOf(user.getId()), http.getRemoteAddr(), "Login completed");
+        logLogin(user.getId(), user.getEmail(), ClientIpResolver.resolve(http, props), isMobileAgent(ua) ? "MOBILE" : "DESKTOP", detectBrowser(ua), ua, true, false, "Verified via email OTP");
+        audit.record(user.getId(), user.getEmail(), "CHROME_OTP_VERIFIED", "USER", String.valueOf(user.getId()), ClientIpResolver.resolve(http, props), "Login completed");
         return ApiResponse.ok("Signed in.", issueSession(user, http));
     }
 
@@ -259,7 +260,7 @@ public class AuthController {
         if (user != null) {
             otpService.issueOtp(user.getId(), user.getEmail(), "PASSWORD_RECOVERY", true, "InternConnect Password Recovery Code");
             audit.record(user.getId(), user.getEmail(), "RECOVERY_REQUESTED", "USER", String.valueOf(user.getId()),
-                    http.getRemoteAddr(), "24h cooldown enforced");
+                    ClientIpResolver.resolve(http, props), "24h cooldown enforced");
         }
         return ApiResponse.ok("If an eligible account exists, a recovery OTP has been dispatched.", null);
     }
@@ -283,7 +284,7 @@ public class AuthController {
                 "Your password was reset. Temporary password: " + temporaryPassword
                         + "\nSign in and change this password immediately. All previous sessions have been revoked.");
         audit.record(user.getId(), user.getEmail(), "PASSWORD_RESET", "USER", String.valueOf(user.getId()),
-                http.getRemoteAddr(), "Temporary password issued; change required at next sign-in");
+                ClientIpResolver.resolve(http, props), "Temporary password issued; change required at next sign-in");
         return ApiResponse.ok("If the recovery code was valid, a temporary password has been sent to your registered email.", null);
     }
 
@@ -307,7 +308,7 @@ public class AuthController {
         user.setMustChangePassword(false);
         userRepo.save(user);
         audit.record(user.getId(), user.getEmail(), "PASSWORD_CHANGED", "USER", String.valueOf(user.getId()),
-                http.getRemoteAddr(), "Password changed after authenticated verification");
+                ClientIpResolver.resolve(http, props), "Password changed after authenticated verification");
         return ApiResponse.ok("Password changed successfully.", null);
     }
 
@@ -328,7 +329,7 @@ public class AuthController {
         s.setRefreshTokenHash(CryptoUtil.sha256Hex(refresh));
         s.setDeviceType(isMobileAgent(ua) ? "MOBILE" : "DESKTOP");
         s.setUserAgent(ua.length() > 490 ? ua.substring(0, 490) : ua);
-        s.setIpAddress(http.getRemoteAddr());
+        s.setIpAddress(ClientIpResolver.resolve(http, props));
         s.setExpiresAt(Instant.now().plus(props.getJwt().getRefreshTtlDays(), ChronoUnit.DAYS));
         s = sessionRepo.save(s);
         String access = jwtService.createAccessToken(user, s.getId());
