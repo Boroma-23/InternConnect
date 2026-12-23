@@ -39,3 +39,11 @@ Order creation is restricted in application code to 05:00–11:45 Asia/Kolkata; 
 
 ## Known external dependencies / launch gates
 The source code can be built and unit-tested without provider accounts, but real email, Razorpay transactions, public hosting, custom domain verification and durable media storage cannot be verified without the corresponding owner-controlled configuration. Do not advertise these as operational until tested against the real provider.
+
+## Client address handling (rate limiting and audit logs)
+
+`RateLimitFilter`, login history and audit entries resolve the caller address through `ClientIpResolver`.
+
+- Production sits behind Render's proxy, so `getRemoteAddr()` returns the proxy address for every request. Trusting `X-Forwarded-For` (the default via `app.network.trust-forwarded-for`) is what keeps per-client rate limiting meaningful.
+- The proxy must overwrite `X-Forwarded-For` with the real peer address. Never leave this enabled when the backend port is reachable directly by clients, because a caller could then choose its own rate-limit bucket.
+- Set `TRUST_FORWARDED_FOR=false` to fall back to the socket address. CORS preflight (`OPTIONS`) requests are never rate limited.

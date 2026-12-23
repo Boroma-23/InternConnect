@@ -15,6 +15,7 @@ public class AppProperties {
     private Razorpay razorpay = new Razorpay();
     private Mail mail = new Mail();
     private Storage storage = new Storage();
+    private Network network = new Network();
 
     public Cors getCors() { return cors; }
     public Jwt getJwt() { return jwt; }
@@ -22,6 +23,7 @@ public class AppProperties {
     public Razorpay getRazorpay() { return razorpay; }
     public Mail getMail() { return mail; }
     public Storage getStorage() { return storage; }
+    public Network getNetwork() { return network; }
 
     public static class Cors {
         private String allowedOrigins = "http://localhost:8080";
@@ -161,5 +163,14 @@ public class AppProperties {
         private String uploadDir = "./uploads";
         public String getUploadDir() { return uploadDir; }
         public void setUploadDir(String v) { this.uploadDir = v; }
+    }
+
+    public static class Network {
+        private boolean trustForwardedFor = true;
+        private String forwardedForHeader = "X-Forwarded-For";
+        public boolean isTrustForwardedFor() { return trustForwardedFor; }
+        public void setTrustForwardedFor(boolean v) { this.trustForwardedFor = v; }
+        public String getForwardedForHeader() { return forwardedForHeader; }
+        public void setForwardedForHeader(String v) { this.forwardedForHeader = v; }
     }
 }

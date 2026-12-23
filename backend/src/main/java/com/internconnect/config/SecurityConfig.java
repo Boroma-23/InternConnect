@@ -59,7 +59,17 @@ public class SecurityConfig {
                         rules.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").hasRole("ADMIN");
                     }
                     rules
-                        .requestMatchers("/api/v1/auth/**").permitAll()
+                        // Only the endpoints needed before a session exists are public.
+                        // /api/v1/auth/password/change stays authenticated: it acts on the signed-in user.
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/v1/auth/register",
+                                "/api/v1/auth/login",
+                                "/api/v1/auth/login/verify-otp",
+                                "/api/v1/auth/refresh",
+                                "/api/v1/auth/logout",
+                                "/api/v1/auth/recovery/request",
+                                "/api/v1/auth/recovery/reset").permitAll()
+                        .requestMatchers("/api/v1/auth/**").authenticated()
                         .requestMatchers("/api/v1/payments/webhook").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/internships/homepage", "/api/v1/internships", "/api/v1/internships/{id}").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/subscriptions/plans").permitAll()

@@ -1,5 +1,6 @@
 package com.internconnect.common;
 
+import com.internconnect.config.AppProperties;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -18,19 +19,27 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private static final int AUTH_LIMIT_PER_MIN = 25;
     private static final int GENERAL_LIMIT_PER_MIN = 180;
     private final Map<String, Bucket> buckets = new ConcurrentHashMap<>();
+    private final AppProperties props;
     private volatile long lastPrunedMinute = -1;
+
+    public RateLimitFilter(AppProperties props) {
+        this.props = props;
+    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
             throws ServletException, IOException {
         String path = req.getRequestURI();
-        if (!path.startsWith("/api/")) {
+        // CORS preflights must never be rate limited: a 429 there breaks the real request before it is sent.
+        if (!path.startsWith("/api/") || "OPTIONS".equalsIgnoreCase(req.getMethod())) {
             chain.doFilter(req, res);
             return;
         }
         boolean isSensitive = path.startsWith("/api/v1/auth/") || path.startsWith("/api/v1/language/french/");
         int limit = isSensitive ? AUTH_LIMIT_PER_MIN : GENERAL_LIMIT_PER_MIN;
-        String key = req.getRemoteAddr() + "|" + (isSensitive ? "AUTH" : "GEN");
+        // Keyed on the real client address: behind a proxy the socket address is the proxy itself,
+        // which would put every caller in one bucket.
+        String key = ClientIpResolver.resolve(req, props) + "|" + (isSensitive ? "AUTH" : "GEN");
         long minute = Instant.now().getEpochSecond() / 60;
         if (minute != lastPrunedMinute) {
             lastPrunedMinute = minute;
