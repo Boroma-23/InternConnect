@@ -6,6 +6,7 @@
   <title>Sign In / Register — InternConnect</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="../assets/js/theme.js"></script>
   <link rel="stylesheet" href="../assets/css/tokens.css" />
   <link rel="stylesheet" href="../assets/css/base.css" />
   <link rel="stylesheet" href="../assets/css/components.css" />
@@ -17,17 +18,20 @@
   <main>
     <div class="container auth-wrap">
       <div>
-        <span class="badge badge-blue mb-3">Role-Based Secure Access</span>
-        <h1>Build your career or hire top student talent</h1>
-        <p class="text-secondary mt-2">One platform with dedicated workspaces for Students, Recruiters, and Administrators.</p>
-        <div class="card mt-6">
-          <h4 class="mb-2">Account Security Policies</h4>
-          <ul class="hero-summary-list">
-            <li>Passwords hashed with BCrypt; JWT access + rotating refresh tokens.</li>
-            <li>Chrome sign-ins require email OTP verification (treated as a risk signal).</li>
-            <li>Mobile sign-ins are permitted between 10:00 AM and 1:00 PM IST (server-enforced).</li>
-            <li>Password recovery is rate-limited to 1 request per 24 hours with expiring OTP/tokens.</li>
-          </ul>
+        <div class="auth-pitch">
+          <span class="badge badge-blue mb-3">Role-Based Secure Access</span>
+          <h1>Build your career or hire top student talent</h1>
+          <p class="text-secondary mt-2">One platform with dedicated workspaces for Students, Recruiters, and Administrators.</p>
+          <ul class="auth-points" id="auth-points"></ul>
+          <div class="card mt-6">
+            <h4 class="mb-2">Account Security Policies</h4>
+            <ul class="hero-summary-list">
+              <li>Passwords hashed with BCrypt; JWT access + rotating refresh tokens.</li>
+              <li>Chrome sign-ins require email OTP verification (treated as a risk signal).</li>
+              <li>Mobile sign-ins are permitted between 10:00 AM and 1:00 PM IST (server-enforced).</li>
+              <li>Password recovery is rate-limited to 1 request per 24 hours with expiring OTP/tokens.</li>
+            </ul>
+          </div>
         </div>
       </div>
 
@@ -128,6 +132,37 @@
     IC_UI.init('');
     const sp = new URLSearchParams(window.location.search);
     const alertBox = document.getElementById('auth-alert');
+
+    // Icon bullets for the pitch column
+    document.getElementById('auth-points').innerHTML = [
+      { icon: 'briefcase', text: 'Verified internships and fresher jobs from moderated companies.' },
+      { icon: 'fileText', text: 'ATS-friendly resume builder with live preview and PDF export.' },
+      { icon: 'users', text: 'Public Space community with fair posting limits for students.' },
+      { icon: 'shield', text: 'Server-enforced OTP checks, sessions, and verified billing.' }
+    ].map((p) => `<li>${IC_ICONS.svg(p.icon, 17)}<span>${IC_UI.escapeHtml(p.text)}</span></li>`).join('');
+
+    // Password visibility toggles
+    function addPasswordToggle(inputId) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      const wrap = document.createElement('div');
+      wrap.className = 'password-wrap';
+      input.parentNode.insertBefore(wrap, input);
+      wrap.appendChild(input);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'password-toggle';
+      btn.setAttribute('aria-label', 'Show password');
+      btn.innerHTML = IC_ICONS.svg('lock', 15);
+      btn.addEventListener('click', () => {
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        btn.innerHTML = IC_ICONS.svg(show ? 'check' : 'lock', 15);
+      });
+      wrap.appendChild(btn);
+    }
+    ['login-password', 'reg-password'].forEach(addPasswordToggle);
 
     function showAlert(msg, type = 'danger') {
       alertBox.innerHTML = `<div class="alert alert-${type} mb-3">${IC_UI.escapeHtml(msg)}</div>`;

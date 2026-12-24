@@ -207,6 +207,11 @@ window.IC_UI = (function () {
     `;
   }
 
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    try { localStorage.setItem('ic_theme', theme); } catch (_) {}
+  }
+
   function renderHeader(activeKey = '') {
     const p = rootPrefix();
     const user = IC_API.getUser();
@@ -243,6 +248,10 @@ window.IC_UI = (function () {
         <div class="nav-actions">
           <label class="sr-only" for="ic-lang-select">Language</label>
           <select id="ic-lang-select" class="lang-select" aria-label="Select language">${langOptions}</select>
+          <button type="button" class="theme-toggle" id="ic-theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
+            <span class="icon-sun">${IC_ICONS.svg('sun', 16)}</span>
+            <span class="icon-moon">${IC_ICONS.svg('moon', 16)}</span>
+          </button>
           ${user ? `
             <a href="${p}pages/notifications.html" class="nav-icon-btn" aria-label="Notifications" title="Notifications">
               ${IC_ICONS.svg('bell', 18)}
@@ -331,6 +340,12 @@ window.IC_UI = (function () {
           toast(`Saved locally; server sync pending: ${err.message}`, 'warning');
         }
       }
+    });
+
+    // Theme toggle
+    header.querySelector('#ic-theme-toggle').addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
     });
 
     // User dropdown
