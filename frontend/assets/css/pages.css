@@ -1285,7 +1285,7 @@ fieldset.filter-group { border: 0; padding: 0; margin: 0; }
   background: var(--ic-surface);
   text-align: center;
 }
-.notification-empty h2 { margin: 0; font-size: 16px; color: var(--ic-text-primary); }
+.notification-empty h2 { margin: 0; font-size: 16px; color: var(--ic-text); }
 .notification-empty p { max-width: 440px; margin: 0; color: var(--ic-text-secondary); font-size: 13px; }
 .notification-empty-icon {
   display: grid;
