@@ -28,6 +28,7 @@
         <button type="button" class="dash-nav-btn active" data-panel="analytics">Analytics</button>
         <button type="button" class="dash-nav-btn" data-panel="users">Users</button>
         <button type="button" class="dash-nav-btn" data-panel="internships">Internships</button>
+        <button type="button" class="dash-nav-btn" data-panel="companies">Companies</button>
         <button type="button" class="dash-nav-btn" data-panel="reports">Reports</button>
         <button type="button" class="dash-nav-btn" data-panel="payments">Payments</button>
         <button type="button" class="dash-nav-btn" data-panel="audit">Audit Logs</button>
@@ -88,6 +89,35 @@
           content.querySelectorAll('[data-suspend]').forEach((b) => b.addEventListener('click', async () => {
             await IC_API.patch(`/admin/users/${b.dataset.suspend}/suspension`, { suspended: b.dataset.next === 'true' });
             loadPanel();
+          }));
+        } else if (activePanel === 'companies') {
+          const res = await IC_API.get('/admin/companies');
+          const rows = res.content || res || [];
+          content.innerHTML = `
+            <div class="flex items-center justify-between flex-wrap gap-3 mb-3">
+              <div><h2 class="text-lg font-semibold">Company verification</h2><p class="text-sm text-muted">Review registered organizations and manage their verified status.</p></div>
+              <span class="badge badge-blue">${rows.length} on this page</span>
+            </div>
+            <div class="table-wrap"><table class="data-table"><thead><tr><th>Company</th><th>Industry</th><th>Headquarters</th><th>Website</th><th>Status</th><th>Action</th></tr></thead><tbody>
+              ${rows.map((c) => `<tr>
+                <td class="font-semibold">${IC_UI.escapeHtml(c.name || '')}</td>
+                <td>${IC_UI.escapeHtml(c.industry || '—')}</td>
+                <td>${IC_UI.escapeHtml(c.headquarters || '—')}</td>
+                <td>${c.website ? `<a href="${IC_UI.escapeHtml(c.website)}" target="_blank" rel="noopener noreferrer">Website</a>` : '—'}</td>
+                <td><span class="badge ${c.verified ? 'badge-green' : 'badge-yellow'}">${c.verified ? 'Verified' : 'Pending'}</span></td>
+                <td><button type="button" class="btn ${c.verified ? 'btn-secondary' : 'btn-primary'} btn-sm" data-company-verify="${c.id}" data-next="${!c.verified}">${c.verified ? 'Revoke' : 'Verify'}</button></td>
+              </tr>`).join('') || '<tr><td colspan="6" class="text-muted">No companies registered yet.</td></tr>'}
+            </tbody></table></div>`;
+          content.querySelectorAll('[data-company-verify]').forEach((button) => button.addEventListener('click', async () => {
+            button.disabled = true;
+            try {
+              await IC_API.patch(`/admin/companies/${button.dataset.companyVerify}/verification`, { verified: button.dataset.next === 'true' });
+              IC_UI.toast(button.dataset.next === 'true' ? 'Company verified.' : 'Company verification revoked.', 'success');
+              loadPanel();
+            } catch (err) {
+              button.disabled = false;
+              IC_UI.toast(err.message || 'Unable to update company verification.', 'error');
+            }
           }));
         } else if (activePanel === 'internships') {
           const res = await IC_API.get('/admin/internships');
