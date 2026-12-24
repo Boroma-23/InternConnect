@@ -20,7 +20,7 @@
       <div class="container flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 style="font-size:1.45rem">Notifications</h1>
-          <p class="text-sm text-muted">Application updates, connections, community activity, billing, and security alerts.</p>
+          <p class="text-sm text-muted" id="notif-summary">Application updates, connections, community activity, billing, and security alerts.</p>
         </div>
         <button type="button" class="btn btn-outline btn-sm" id="mark-all-btn">Mark all as read</button>
       </div>
@@ -52,46 +52,91 @@
       loadNotifications();
     }));
 
-    document.getElementById('mark-all-btn').addEventListener('click', async () => {
-      if (!IC_API.isAuthenticated()) return;
-      await IC_API.post('/notifications/read-all', {});
-      IC_UI.toast('All notifications marked read.', 'success');
-      loadNotifications();
+    document.getElementById('mark-all-btn').addEventListener('click', async (event) => {
+      const button = event.currentTarget;
+      if (!IC_API.isAuthenticated() || button.disabled) return;
+      button.disabled = true;
+      try {
+        await IC_API.post('/notifications/read-all', {});
+        IC_UI.toast('All notifications marked read.', 'success');
+        await loadNotifications();
+      } catch (err) {
+        IC_UI.toast(err.message || 'Unable to mark notifications as read.', 'error');
+      } finally {
+        button.disabled = false;
+      }
     });
+
+    function notificationGroupKey(createdAt) {
+      const date = new Date(createdAt);
+      if (Number.isNaN(date.getTime())) return 'Earlier';
+      const now = new Date();
+      return date.getFullYear() === now.getFullYear()
+        && date.getMonth() === now.getMonth()
+        && date.getDate() === now.getDate() ? 'Today' : 'Earlier';
+    }
+
+    function renderNotification(n) {
+      return `
+        <article class="notification-row ${n.read ? '' : 'is-unread'}">
+          <div class="notification-content">
+            <div class="flex items-center gap-2 mb-1 flex-wrap">
+              <span class="badge ${n.read ? 'badge-neutral' : 'badge-blue'}">${IC_UI.escapeHtml(IC_UI.prettyEnum(n.type || 'SYSTEM'))}</span>
+              <span class="font-semibold text-sm">${IC_UI.escapeHtml(n.title)}</span>
+            </div>
+            <p class="text-sm text-secondary">${IC_UI.escapeHtml(n.message)}</p>
+            <time class="text-xs text-muted mt-1" datetime="${IC_UI.escapeHtml(n.createdAt || '')}">${IC_UI.escapeHtml(IC_UI.formatDate(n.createdAt))}</time>
+          </div>
+          ${!n.read ? `<button type="button" class="btn btn-ghost btn-sm notification-read-btn" data-read="${IC_UI.escapeHtml(n.id)}">Mark read</button>` : ''}
+        </article>
+      `;
+    }
 
     async function loadNotifications() {
       const el = document.getElementById('notif-list');
+      const summary = document.getElementById('notif-summary');
       if (!IC_API.isAuthenticated()) {
-        el.innerHTML = `<div class="state-box"><h3>Sign in required</h3><p>Sign in to view your notifications.</p></div>`;
+        summary.textContent = 'Sign in to see application, community and account updates.';
+        el.innerHTML = `<div class="state-box"><h3>Sign in required</h3><p>Sign in to view your notifications.</p><a class="btn btn-primary btn-sm mt-3" href="auth.html?mode=login">Sign in</a></div>`;
         return;
       }
+      el.innerHTML = `<div class="card skeleton" style="height:112px"></div><div class="card skeleton" style="height:112px"></div>`;
       try {
         const res = await IC_API.get('/notifications', { unreadOnly, size: 40 });
-        const list = res.content || res || [];
+        const list = Array.isArray(res) ? res : (res && Array.isArray(res.content) ? res.content : []);
+        const unreadCount = list.filter((n) => !n.read).length;
+        summary.textContent = `${unreadCount} unread in the loaded notifications`;
         if (!list.length) {
-          el.innerHTML = `<div class="state-box"><p>No notifications to display.</p></div>`;
+          el.innerHTML = `
+            <section class="notification-empty" role="status">
+              <span class="notification-empty-icon" aria-hidden="true">${IC_ICONS.svg('check', 22)}</span>
+              <h2>${unreadOnly ? 'You are all caught up' : 'No notifications yet'}</h2>
+              <p>${unreadOnly ? 'New application updates, Public Space activity and billing notices will show up here.' : 'Application updates, community activity and account notices will appear here.'}</p>
+            </section>`;
           return;
         }
-        el.innerHTML = list.map((n) => `
-          <div class="card card-compact flex items-start justify-between gap-3" style="${n.read ? '' : 'border-left:3px solid var(--ic-primary);background:#f8fcff'}">
-            <div>
-              <div class="flex items-center gap-2 mb-1">
-                <span class="badge ${n.read ? 'badge-neutral' : 'badge-blue'}">${IC_UI.prettyEnum(n.type || 'SYSTEM')}</span>
-                <span class="font-semibold text-sm">${IC_UI.escapeHtml(n.title)}</span>
-              </div>
-              <p class="text-sm text-secondary">${IC_UI.escapeHtml(n.message)}</p>
-              <div class="text-xs text-muted mt-1">${IC_UI.escapeHtml(IC_UI.formatDate(n.createdAt))}</div>
-            </div>
-            ${!n.read ? `<button type="button" class="btn btn-secondary btn-sm" data-read="${n.id}">Mark read</button>` : ''}
-          </div>
+        const groups = { Today: [], Earlier: [] };
+        list.forEach((n) => groups[notificationGroupKey(n.createdAt)].push(n));
+        el.innerHTML = ['Today', 'Earlier'].filter((key) => groups[key].length).map((key) => `
+          <section class="notification-group" aria-label="${key} notifications">
+            <h2 class="notification-group-title">${key}</h2>
+            <div class="notification-list-card">${groups[key].map(renderNotification).join('')}</div>
+          </section>
         `).join('');
-        el.querySelectorAll('[data-read]').forEach((b) => b.addEventListener('click', async () => {
-          await IC_API.patch(`/notifications/${b.dataset.read}/read`, {});
-          loadNotifications();
+        el.querySelectorAll('[data-read]').forEach((button) => button.addEventListener('click', async () => {
+          button.disabled = true;
+          try {
+            await IC_API.patch(`/notifications/${encodeURIComponent(button.dataset.read)}/read`, {});
+            await loadNotifications();
+          } catch (err) {
+            button.disabled = false;
+            IC_UI.toast(err.message || 'Unable to mark this notification as read.', 'error');
+          }
         }));
       } catch (err) {
         if (err.code === 'NETWORK_ERROR') IC_UI.showOfflineBanner(err.message);
-        el.innerHTML = `<div class="state-box"><p>${IC_UI.escapeHtml(err.message)}</p></div>`;
+        el.innerHTML = `<div class="state-box"><h3>Unable to load notifications</h3><p>${IC_UI.escapeHtml(err.message)}</p><button type="button" class="btn btn-outline btn-sm mt-3" id="notif-retry">Try again</button></div>`;
+        el.querySelector('#notif-retry')?.addEventListener('click', loadNotifications);
       }
     }
 
