@@ -22,7 +22,7 @@
           <h1 id="listing-page-title" style="font-size:1.5rem">Internships</h1>
           <p class="text-sm text-muted mt-1" id="listing-count">Loading live opportunities...</p>
         </div>
-        <button type="button" class="btn btn-outline btn-sm filter-toggle-mobile" id="mobile-filter-toggle">Filters</button>
+        <button type="button" class="btn btn-outline btn-sm filter-toggle-mobile" id="mobile-filter-toggle" aria-controls="filter-sidebar" aria-expanded="false">☷ Filters <span class="filter-count" id="mobile-filter-count">0</span></button>
       </div>
     </div>
 
@@ -90,7 +90,13 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="f-minStipend">Minimum Stipend (₹/month)</label>
+            <label class="form-label" for="f-minStipend">Minimum stipend</label>
+            <div class="stipend-shortcuts" aria-label="Quick stipend filters">
+              <button type="button" class="stipend-chip" data-stipend="5000">₹5k+</button>
+              <button type="button" class="stipend-chip" data-stipend="10000">₹10k+</button>
+              <button type="button" class="stipend-chip" data-stipend="15000">₹15k+</button>
+              <button type="button" class="stipend-chip" data-stipend="25000">₹25k+</button>
+            </div>
             <select id="f-minStipend" class="form-control">
               <option value="">Any stipend</option>
               <option value="2000">₹2,000+</option>
@@ -136,7 +142,7 @@
           </div>
         </div>
 
-        <div id="results-list" class="flex-col gap-3">
+        <div id="results-list" class="listing-results-grid">
           <div class="card skeleton" style="height:170px"></div>
           <div class="card skeleton" style="height:170px"></div>
           <div class="card skeleton" style="height:170px"></div>
@@ -230,28 +236,42 @@
       });
     }
 
+    let activeRequest = 0;
+    function updateFilterCount(filters) {
+      const count = ['type','q','category','location','workMode','employmentType','minStipend','maxDuration','startDate'].filter((key) => Boolean(filters[key])).length;
+      const badge = document.getElementById('mobile-filter-count');
+      if (badge) badge.textContent = String(count);
+      const toggle = document.getElementById('mobile-filter-toggle');
+      if (toggle) toggle.setAttribute('aria-expanded', String(document.getElementById('filter-sidebar').classList.contains('open')));
+      document.querySelectorAll('[data-stipend]').forEach((chip) => chip.classList.toggle('active', document.getElementById('f-minStipend').value === chip.dataset.stipend));
+    }
+
     async function loadResults() {
+      const requestId = ++activeRequest;
       const filters = readFilters();
+      updateFilterCount(filters);
       pushUrl(filters);
       renderChips(filters);
       const listEl = document.getElementById('results-list');
       listEl.innerHTML = `<div class="card skeleton" style="height:170px"></div><div class="card skeleton" style="height:170px"></div>`;
       try {
         const res = await IC_API.get('/internships', filters);
+        if (requestId !== activeRequest) return;
         const items = res.content || [];
         const total = res.totalElements ?? items.length;
         document.getElementById('listing-count').textContent = `${total} matching ${total === 1 ? 'opportunity' : 'opportunities'}`;
         if (!items.length) {
-          listEl.innerHTML = `<div class="state-box"><h3>No matching listings</h3><p>Try broadening your filters or clearing a search keyword.</p></div>`;
+          listEl.innerHTML = `<div class="state-box listing-state"><div class="state-icon">⌕</div><h3>No matching opportunities</h3><p>Try a broader keyword, remove a filter, or reset your search to see more roles.</p><button type="button" class="btn btn-outline btn-sm mt-3" id="empty-clear-filters">Clear all filters</button></div>`;
         } else {
           listEl.innerHTML = items.map((item) => IC_UI.renderInternshipCard(item)).join('');
           IC_UI.bindSaveButtons(listEl);
         }
         renderPagination(res);
       } catch (err) {
+        if (requestId !== activeRequest) return;
         if (err.code === 'NETWORK_ERROR') IC_UI.showOfflineBanner(err.message);
         document.getElementById('listing-count').textContent = 'Unable to load live listings';
-        listEl.innerHTML = `<div class="state-box"><h3>Could not load listings</h3><p>${IC_UI.escapeHtml(err.message)}</p></div>`;
+        listEl.innerHTML = `<div class="state-box listing-state"><div class="state-icon">!</div><h3>We couldn’t load opportunities</h3><p>${IC_UI.escapeHtml(err.message)}</p><button type="button" class="btn btn-outline btn-sm mt-3" id="retry-listings">Try again</button></div>`;
         document.getElementById('pagination').innerHTML = '';
       }
     }
@@ -278,7 +298,29 @@
     });
 
     document.getElementById('mobile-filter-toggle').addEventListener('click', () => {
-      document.getElementById('filter-sidebar').classList.toggle('open');
+      const sidebar = document.getElementById('filter-sidebar');
+      sidebar.classList.toggle('open');
+      document.getElementById('mobile-filter-toggle').setAttribute('aria-expanded', String(sidebar.classList.contains('open')));
+    });
+
+    document.querySelectorAll('[data-stipend]').forEach((chip) => chip.addEventListener('click', () => {
+      const field = document.getElementById('f-minStipend');
+      field.value = field.value === chip.dataset.stipend ? '' : chip.dataset.stipend;
+      currentPage = 0;
+      loadResults();
+    }));
+
+    document.getElementById('results-list').addEventListener('click', (event) => {
+      if (event.target.closest('#empty-clear-filters')) document.getElementById('clear-filters-btn').click();
+      if (event.target.closest('#retry-listings')) loadResults();
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        const sidebar = document.getElementById('filter-sidebar');
+        sidebar.classList.remove('open');
+        document.getElementById('mobile-filter-toggle').setAttribute('aria-expanded', 'false');
+      }
     });
 
     syncFormFromUrl();
