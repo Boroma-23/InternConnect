@@ -35,13 +35,14 @@
         </div>
 
         <form id="filter-form" class="flex-col gap-3">
-          <div class="form-group">
-            <label class="form-label" for="f-type">Opportunity Type</label>
-            <select id="f-type" class="form-control">
-              <option value="">All opportunities</option>
-              <option value="INTERNSHIP">Internships</option>
-              <option value="JOB">Fresher Jobs</option>
-            </select>
+          <div class="form-group filter-group">
+            <span class="form-label">Opportunity type</span>
+            <div class="segmented-filter" role="group" aria-label="Opportunity type">
+              <button type="button" class="filter-segment" data-segment-target="type" data-segment-value="" aria-pressed="false">All</button>
+              <button type="button" class="filter-segment" data-segment-target="type" data-segment-value="INTERNSHIP" aria-pressed="false">Internships</button>
+              <button type="button" class="filter-segment" data-segment-target="type" data-segment-value="JOB" aria-pressed="false">Fresher jobs</button>
+            </div>
+            <input type="hidden" id="f-type" value="" />
           </div>
 
           <div class="form-group">
@@ -70,24 +71,24 @@
             <input id="f-location" class="form-control" type="text" placeholder="e.g. Bengaluru, Mumbai, Delhi" />
           </div>
 
-          <div class="form-group">
-            <label class="form-label" for="f-workMode">Work Mode</label>
-            <select id="f-workMode" class="form-control">
-              <option value="">Any mode</option>
-              <option value="REMOTE">Work from home (Remote)</option>
-              <option value="HYBRID">Hybrid</option>
-              <option value="ON_SITE">In-office (On-site)</option>
-            </select>
-          </div>
+          <fieldset class="form-group filter-group">
+            <legend class="form-label">Work mode</legend>
+            <div class="filter-checkbox-grid">
+              <label class="filter-check"><input type="checkbox" data-single-filter="workMode" value="REMOTE" /><span>Remote</span></label>
+              <label class="filter-check"><input type="checkbox" data-single-filter="workMode" value="HYBRID" /><span>Hybrid</span></label>
+              <label class="filter-check"><input type="checkbox" data-single-filter="workMode" value="ON_SITE" /><span>On-site</span></label>
+            </div>
+            <input type="hidden" id="f-workMode" value="" />
+          </fieldset>
 
-          <div class="form-group">
-            <label class="form-label" for="f-employmentType">Schedule</label>
-            <select id="f-employmentType" class="form-control">
-              <option value="">Full-time or Part-time</option>
-              <option value="FULL_TIME">Full-time</option>
-              <option value="PART_TIME">Part-time</option>
-            </select>
-          </div>
+          <fieldset class="form-group filter-group">
+            <legend class="form-label">Schedule</legend>
+            <div class="filter-checkbox-grid">
+              <label class="filter-check"><input type="checkbox" data-single-filter="employmentType" value="FULL_TIME" /><span>Full-time</span></label>
+              <label class="filter-check"><input type="checkbox" data-single-filter="employmentType" value="PART_TIME" /><span>Part-time</span></label>
+            </div>
+            <input type="hidden" id="f-employmentType" value="" />
+          </fieldset>
 
           <div class="form-group">
             <label class="form-label" for="f-minStipend">Minimum stipend</label>
@@ -177,6 +178,29 @@
         params.get('type') === 'JOB' ? 'Fresher Jobs' : params.get('type') === 'INTERNSHIP' ? 'Internships' : 'Internships & Jobs';
     }
 
+    function syncChoiceControls() {
+      document.querySelectorAll('[data-segment-target]').forEach((button) => {
+        const selected = document.getElementById(`f-${button.dataset.segmentTarget}`).value === button.dataset.segmentValue;
+        button.classList.toggle('active', selected);
+        button.setAttribute('aria-pressed', String(selected));
+      });
+      document.querySelectorAll('[data-single-filter]').forEach((input) => {
+        input.checked = document.getElementById(`f-${input.dataset.singleFilter}`).value === input.value;
+      });
+    }
+
+    function bindChoiceControls() {
+      document.querySelectorAll('[data-segment-target]').forEach((button) => button.addEventListener('click', () => {
+        document.getElementById(`f-${button.dataset.segmentTarget}`).value = button.dataset.segmentValue;
+        currentPage = 0;
+        syncChoiceControls();
+      }));
+      document.querySelectorAll('[data-single-filter]').forEach((input) => input.addEventListener('change', () => {
+        document.getElementById(`f-${input.dataset.singleFilter}`).value = input.checked ? input.value : '';
+        syncChoiceControls();
+      }));
+    }
+
     function readFilters() {
       const filters = { page: currentPage, size: 10 };
       fieldIds.forEach((k) => {
@@ -210,6 +234,7 @@
         btn.addEventListener('click', () => {
           document.getElementById(`f-${btn.dataset.clearKey}`).value = '';
           currentPage = 0;
+          syncChoiceControls();
           loadResults();
         });
       });
@@ -294,6 +319,7 @@
         if (el) el.value = k === 'sort' ? 'relevance' : '';
       });
       currentPage = 0;
+      syncChoiceControls();
       loadResults();
     });
 
@@ -323,7 +349,9 @@
       }
     });
 
+    bindChoiceControls();
     syncFormFromUrl();
+    syncChoiceControls();
     loadResults();
   </script>
 </body>
