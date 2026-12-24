@@ -1085,3 +1085,39 @@
 @media (prefers-reduced-motion: reduce) {
   .stipend-chip, .listing-results-grid > .internship-card { transition: none; }
 }
+
+
+/* Stage 2 — opportunity detail and application conversion polish */
+.detail-layout { gap: 28px; padding-top: 28px; padding-bottom: 60px; }
+.detail-layout > article.card { border-radius: 18px; padding: clamp(20px, 3vw, 34px); box-shadow: var(--ic-shadow-xs); }
+.detail-layout > article .ic-card-top { padding-bottom: 22px; border-bottom: 1px solid var(--ic-border); }
+.detail-layout > article .ic-card-top h1 { font-size: clamp(1.65rem, 3vw, 2.25rem) !important; line-height: 1.16; letter-spacing: -.045em; max-width: 720px; }
+.detail-layout > article .ic-card-top .company-logo-box { border-radius: 14px; background: var(--ic-surface-muted); }
+.detail-layout .detail-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 22px; padding: 20px; margin-top: 22px; border-radius: 14px; }
+.detail-layout .detail-fact { line-height: 1.5; }
+.detail-layout .detail-fact strong { display: block; margin-bottom: 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .055em; color: var(--ic-text-muted); }
+.detail-layout .detail-section { padding-top: 25px; margin-top: 25px; }
+.detail-layout .detail-section h3 { font-size: 1.02rem; letter-spacing: -.02em; margin-bottom: 12px; }
+.detail-layout .detail-section p { line-height: 1.75; }
+.detail-layout .detail-section .badge { padding: 6px 10px; border-radius: 999px; font-size: 11px; }
+.detail-sticky { gap: 14px; }
+.detail-sticky > .card { border-radius: 16px; padding: 22px; box-shadow: var(--ic-shadow-sm); }
+.detail-sticky > .card:first-child { border-color: var(--ic-primary-border); }
+.detail-sticky > .card h3 { font-size: 1.15rem; letter-spacing: -.025em; }
+.detail-sticky .detail-deadline { border-radius: 10px; padding: 12px 13px; line-height: 1.4; }
+.detail-sticky #apply-now-btn { min-height: 44px; border-radius: 10px; }
+.detail-sticky [data-save-btn] { min-height: 42px; border-radius: 10px; }
+.detail-sticky .card-compact { background: var(--ic-surface-muted); box-shadow: none; }
+#detail-root > .state-box { min-height: 280px; }
+
+@media (max-width: 1024px) {
+  .detail-layout { grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; }
+}
+@media (max-width: 767px) {
+  .detail-layout { grid-template-columns: minmax(0, 1fr); padding-top: 18px; }
+  .detail-layout > article.card { padding: 18px; }
+  .detail-layout > article .ic-card-top { gap: 12px; }
+  .detail-layout > article .ic-card-top .company-logo-box { width: 46px !important; height: 46px !important; }
+  .detail-layout .detail-facts { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 16px; }
+  .detail-sticky { position: static; }
+}
