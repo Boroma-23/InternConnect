@@ -41,14 +41,14 @@ jobs:
           set -euo pipefail
           while IFS= read -r -d '' file; do
             node --check "$file"
-          done < <(find frontend -type f \\( -name '*.js' -o -name '*.mjs' \\) -print0)
+          done < <(find frontend -type f \( -name '*.js' -o -name '*.mjs' \) -print0)
           node --input-type=commonjs -e '
           const fs = require("fs");
           const path = require("path");
           const walk = (dir) => fs.readdirSync(dir, {withFileTypes:true}).flatMap(e => e.isDirectory() ? walk(path.join(dir,e.name)) : [path.join(dir,e.name)]);
           for (const file of walk("frontend").filter(f => f.endsWith(".html"))) {
             const html = fs.readFileSync(file, "utf8");
-            for (const match of html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)) {
+            for (const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)) {
               if (match[1].trim()) new Function(match[1]);
             }
           }
