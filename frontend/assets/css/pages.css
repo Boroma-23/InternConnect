@@ -862,3 +862,16 @@
   .category-grid, .company-grid, .stats-grid, .footer-grid { grid-template-columns: 1fr; }
   .ic-card-meta { gap: 10px 14px; }
 }
+
+/* Compact opportunity tabs from the Subframe homepage direction */
+.home-opportunities { padding-top: 42px; }
+.home-opportunities-header { margin-bottom: 16px; }
+.home-opportunity-tabs { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; border-bottom:1px solid var(--ic-border); }
+.home-opportunity-tab { appearance:none; border:0; border-bottom:2px solid transparent; border-radius:0; padding:11px 14px; background:transparent; color:var(--ic-text-secondary); font:600 var(--ic-text-sm)/1.3 var(--ic-font); cursor:pointer; }
+.home-opportunity-tab:hover { color:var(--ic-primary); background:var(--ic-primary-soft); }
+.home-opportunity-tab.active { color:var(--ic-primary); border-bottom-color:var(--ic-primary); }
+.home-opportunity-panel[hidden] { display:none !important; }
+@media(max-width:480px) {
+  .home-opportunity-tabs { gap:2px; }
+  .home-opportunity-tab { padding:10px 9px; font-size:var(--ic-text-xs); }
+}
