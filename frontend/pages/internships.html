@@ -187,6 +187,9 @@
       document.querySelectorAll('[data-single-filter]').forEach((input) => {
         input.checked = document.getElementById(`f-${input.dataset.singleFilter}`).value === input.value;
       });
+      const selectedType = document.getElementById('f-type').value;
+      document.getElementById('listing-page-title').textContent =
+        selectedType === 'JOB' ? 'Fresher Jobs' : selectedType === 'INTERNSHIP' ? 'Internships' : 'Internships & Jobs';
     }
 
     function bindChoiceControls() {
@@ -304,8 +307,10 @@
     document.getElementById('filter-form').addEventListener('submit', (e) => {
       e.preventDefault();
       currentPage = 0;
+      const sidebar = document.getElementById('filter-sidebar');
+      sidebar.classList.remove('open');
+      document.getElementById('mobile-filter-toggle').setAttribute('aria-expanded', 'false');
       loadResults();
-      document.getElementById('filter-sidebar').classList.remove('open');
     });
 
     document.getElementById('f-sort').addEventListener('change', () => {
