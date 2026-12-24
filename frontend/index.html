@@ -6,7 +6,7 @@
   <title>InternConnect — Internships, Fresher Jobs &amp; Student Careers</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="assets/js/theme.js"></script>
   <link rel="stylesheet" href="assets/css/tokens.css" />
   <link rel="stylesheet" href="assets/css/base.css" />
@@ -102,63 +102,23 @@
       </div>
     </section>
 
-    <!-- Featured Internships (live from API) -->
-    <section class="section-band">
+    <!-- Opportunity collections: one compact tabbed section; live API containers remain unchanged. -->
+    <section class="section-band home-opportunities">
       <div class="container">
-        <div class="section-header">
-          <div>
-            <h2 data-i18n="section.featured">Featured internships</h2>
-            <p>Active, approved opportunities loaded live from InternConnect.</p>
-          </div>
-          <a href="pages/internships.html?sort=stipend_desc" class="text-sm font-medium" data-i18n="action.viewAll">View all</a>
+        <div class="section-header home-opportunities-header">
+          <div><h2>Explore opportunities</h2><p>Browse the latest openings from hiring teams.</p></div>
+          <a href="pages/internships.html" class="text-sm font-medium">View all</a>
         </div>
-        <div class="listing-grid-3" id="featured-list">
-          <div class="card skeleton" style="height:190px"></div>
-          <div class="card skeleton" style="height:190px"></div>
-          <div class="card skeleton" style="height:190px"></div>
+        <div class="home-opportunity-tabs" role="tablist" aria-label="Opportunity collections">
+          <button type="button" class="home-opportunity-tab active" role="tab" aria-selected="true" aria-controls="home-panel-featured" data-home-list="featured">Featured</button>
+          <button type="button" class="home-opportunity-tab" role="tab" aria-selected="false" aria-controls="home-panel-recent" data-home-list="recent">Recently posted</button>
+          <button type="button" class="home-opportunity-tab" role="tab" aria-selected="false" aria-controls="home-panel-remote" data-home-list="remote">Remote</button>
+          <button type="button" class="home-opportunity-tab" role="tab" aria-selected="false" aria-controls="home-panel-parttime" data-home-list="parttime">Part-time</button>
         </div>
-      </div>
-    </section>
-
-    <!-- Recently Posted -->
-    <section class="section-band">
-      <div class="container">
-        <div class="section-header">
-          <div>
-            <h2 data-i18n="section.recent">Recently posted</h2>
-            <p>Fresh listings published by verified hiring teams.</p>
-          </div>
-          <a href="pages/internships.html?sort=newest" class="text-sm font-medium" data-i18n="action.viewAll">View all</a>
-        </div>
-        <div class="listing-grid-3" id="recent-list"></div>
-      </div>
-    </section>
-
-    <!-- Work from Home -->
-    <section class="section-band">
-      <div class="container">
-        <div class="section-header">
-          <div>
-            <h2 data-i18n="section.remote">Work from home</h2>
-            <p>Flexible remote internships you can complete from anywhere.</p>
-          </div>
-          <a href="pages/internships.html?workMode=REMOTE" class="text-sm font-medium" data-i18n="action.viewAll">View all</a>
-        </div>
-        <div class="listing-grid-3" id="remote-list"></div>
-      </div>
-    </section>
-
-    <!-- Part-time -->
-    <section class="section-band">
-      <div class="container">
-        <div class="section-header">
-          <div>
-            <h2 data-i18n="section.partTime">Part-time opportunities</h2>
-            <p>Balance college coursework with real-world project experience.</p>
-          </div>
-          <a href="pages/internships.html?employmentType=PART_TIME" class="text-sm font-medium" data-i18n="action.viewAll">View all</a>
-        </div>
-        <div class="listing-grid-3" id="parttime-list"></div>
+        <div id="home-panel-featured" class="home-opportunity-panel" role="tabpanel"><div class="listing-grid-3" id="featured-list"><div class="card skeleton" style="height:190px"></div><div class="card skeleton" style="height:190px"></div><div class="card skeleton" style="height:190px"></div></div></div>
+        <div id="home-panel-recent" class="home-opportunity-panel" role="tabpanel" hidden><div class="listing-grid-3" id="recent-list"></div></div>
+        <div id="home-panel-remote" class="home-opportunity-panel" role="tabpanel" hidden><div class="listing-grid-3" id="remote-list"></div></div>
+        <div id="home-panel-parttime" class="home-opportunity-panel" role="tabpanel" hidden><div class="listing-grid-3" id="parttime-list"></div></div>
       </div>
     </section>
 
@@ -240,6 +200,22 @@
     document.getElementById('res-icon-1').innerHTML = IC_ICONS.svg('fileText', 18);
     document.getElementById('res-icon-2').innerHTML = IC_ICONS.svg('users', 18);
     document.getElementById('res-icon-3').innerHTML = IC_ICONS.svg('creditCard', 18);
+
+    // Opportunity collection tabs: preserve all four live homepage API lists.
+    document.querySelectorAll('[data-home-list]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const selected = tab.dataset.homeList;
+        document.querySelectorAll('[data-home-list]').forEach((item) => {
+          const active = item === tab;
+          item.classList.toggle('active', active);
+          item.setAttribute('aria-selected', String(active));
+        });
+        ['featured', 'recent', 'remote', 'parttime'].forEach((key) => {
+          const panel = document.getElementById('home-panel-' + key);
+          if (panel) panel.hidden = key !== selected;
+        });
+      });
+    });
 
     // Search mode tabs
     let searchType = 'INTERNSHIP';
