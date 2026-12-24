@@ -82,6 +82,42 @@ public class AdminController {
         return ApiResponse.ok(m);
     }
 
+    @GetMapping("/companies")
+    public ApiResponse<PageResponse<Map<String, Object>>> companies(@RequestParam(defaultValue = "0") int page,
+                                                                      @RequestParam(defaultValue = "30") int size) {
+        Page<com.internconnect.profile.Company> pg = companyRepo.findAll(
+                PageRequest.of(Math.max(0, page), Math.min(100, Math.max(1, size)),
+                        org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt")));
+        List<Map<String, Object>> rows = pg.getContent().stream().map(company -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", company.getId());
+            m.put("name", company.getName());
+            m.put("industry", company.getIndustry());
+            m.put("website", company.getWebsite());
+            m.put("headquarters", company.getHeadquarters());
+            m.put("verified", company.isVerified());
+            m.put("createdAt", company.getCreatedAt());
+            return m;
+        }).toList();
+        return ApiResponse.ok(new PageResponse<>(rows, pg.getNumber(), pg.getSize(), pg.getTotalElements(),
+                pg.getTotalPages(), pg.isLast()));
+    }
+
+    public record CompanyVerificationReq(boolean verified) {}
+
+    @PatchMapping("/companies/{id}/verification")
+    @Transactional
+    public ApiResponse<Void> verifyCompany(@AuthenticationPrincipal AuthPrincipal admin, @PathVariable Long id,
+                                           @RequestBody CompanyVerificationReq req, HttpServletRequest http) {
+        com.internconnect.profile.Company company = companyRepo.findById(id)
+                .orElseThrow(() -> ApiException.notFound("Company not found."));
+        company.setVerified(req.verified());
+        companyRepo.save(company);
+        audit.record(admin.userId(), admin.email(), req.verified() ? "COMPANY_VERIFIED" : "COMPANY_UNVERIFIED",
+                "COMPANY", String.valueOf(id), http.getRemoteAddr(), "Company=" + company.getName());
+        return ApiResponse.ok(req.verified() ? "Company verified." : "Company verification revoked.", null);
+    }
+
     @GetMapping("/users")
     public ApiResponse<PageResponse<Map<String, Object>>> users(@RequestParam(defaultValue = "0") int page,
                                                                 @RequestParam(defaultValue = "30") int size) {
