@@ -1121,3 +1121,50 @@
   .detail-layout .detail-facts { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 16px; }
   .detail-sticky { position: static; }
 }
+
+
+/* Stage 3 — student, recruiter and admin workspace polish */
+.page-heading-bar .container { min-height: 52px; }
+.dash-layout { gap: 22px; padding-top: 26px; padding-bottom: 56px; }
+.dash-nav { border-radius: 15px; padding: 9px; box-shadow: var(--ic-shadow-xs); }
+.dash-nav-btn { min-height: 40px; border-radius: 9px; padding: 10px 12px; }
+.dash-layout > main, .dash-layout > section, .dash-layout > div { min-width: 0; }
+.dash-layout .card { border-radius: 15px; box-shadow: var(--ic-shadow-xs); }
+.dash-layout .card-header { padding-bottom: 12px; border-bottom: 1px solid var(--ic-border); }
+.dash-layout .stat-card { border-radius: 14px; padding: 18px; min-height: 112px; }
+.dash-layout .stat-value { font-size: clamp(1.45rem, 2.4vw, 1.9rem); letter-spacing: -.04em; }
+.dash-layout .table-wrap { border-radius: 13px; }
+.dash-layout .data-table th { font-size: 11px; text-transform: uppercase; letter-spacing: .045em; }
+.dash-layout .data-table td { line-height: 1.5; }
+.dash-layout .state-box { min-height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.dash-layout .form-control { border-radius: 9px; }
+.dash-layout .btn { border-radius: 9px; }
+#student-dashboard-root, #recruiter-dashboard-root { min-width: 0; }
+.social-layout { gap: 22px; padding-top: 26px; padding-bottom: 60px; }
+.social-layout > * { min-width: 0; }
+.social-layout > .card, .social-layout .post-card { border-radius: 15px; }
+.social-layout .post-card { padding: 20px; box-shadow: var(--ic-shadow-xs); }
+.social-layout .post-card .avatar { width: 42px; height: 42px; }
+.social-layout .post-card textarea.form-control { min-height: 112px; border-radius: 11px; }
+.social-layout .post-media-grid img, .social-layout .post-media-grid video { max-height: 420px; border-radius: 12px; }
+.social-layout .comment-item { border-radius: 10px; line-height: 1.55; }
+.social-layout .pagination { margin-top: 18px; }
+
+@media (max-width: 1024px) {
+  .dash-layout { grid-template-columns: minmax(0, 1fr); }
+  .dash-nav { position: static; display: flex; flex-direction: row; overflow-x: auto; gap: 5px; scrollbar-width: thin; }
+  .dash-nav-btn { width: auto; flex: 0 0 auto; white-space: nowrap; }
+  .social-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+  .dash-layout, .social-layout { padding-top: 16px; gap: 14px; }
+  .dash-layout .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .dash-layout .stat-card { min-height: 100px; padding: 14px; }
+  .dash-layout .card { padding: 16px; }
+  .dash-layout .table-wrap { margin-left: -2px; margin-right: -2px; }
+  .social-layout .post-card { padding: 15px; }
+  .social-layout .post-media-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 420px) {
+  .dash-layout .stats-grid { grid-template-columns: minmax(0, 1fr); }
+}
