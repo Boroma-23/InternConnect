@@ -152,3 +152,30 @@ The source branch has received security and payment hardening, but the following
    - Spring Boot MockMvc integration tests (using H2 or Testcontainers PostgreSQL) covering auth, OTP expiry, Chrome OTP challenge, mobile IST window, RBAC, CRUD, filters, duplicate application prevention, quotas, Razorpay HMAC & webhook idempotency, resume export gating, Public Space quota enforcement, and admin endpoints.
    - Frontend responsive & workflow E2E tests (Playwright).
 7. **Update `PROGRESS.md` and commit each verified milestone.**
+
+
+---
+
+## 2026-12-24 — Design/API compatibility audit
+
+The 10 screen specifications plus the Stage 1 report were reviewed against the current frontend and Spring Boot controllers. The frontend must remain a client of the existing `/api/v1` contract; sample values in design PDFs are visual examples, not seed data.
+
+### Safe frontend changes on `feat/subframe-theme-integration`
+- Internship listing: grouped opportunity-type, work-mode and schedule controls retain the existing single-value query parameters; sort values remain `relevance`, `newest`, `deadline`, and `stipend_desc`.
+- Registration success copy now accurately reflects current behavior: `POST /auth/register` returns a session immediately; the frontend no longer claims that a registration-verification email must be completed.
+- Notifications now group the current API response into Today / Earlier sections, show a useful empty state, expose per-item read actions, and handle read-action failures. Data remains sourced from `GET /notifications`, `PATCH /notifications/{id}/read`, and `POST /notifications/read-all`.
+- Internship detail now requests up to three related active listings using the existing `GET /internships?category=...&page=0&size=4` search contract. Failure of this supplementary request does not block the detail or application flow.
+
+### Confirmed API/UI boundaries — do not fake missing functionality
+- Registration email verification is **not currently implemented**. Existing registration is immediate; Chrome sign-in OTP, account-recovery OTP, French-language OTP, and paid resume-export OTP are separate supported flows.
+- Admin payment listing exists, but an admin refund endpoint does **not** currently exist. Do not show a refund action or call a guessed route.
+- Admin company listing/verification management is shown in the design reference, but the inspected `AdminController` currently has no company-management endpoints. Do not fabricate this panel from unrelated data.
+- The admin APIs support paginated user, internship, report, payment and audit-log reads; moderation, suspension and report-resolution writes. The UI must use those supported operations only.
+- Notification records currently expose type, title, message, read state and creation timestamp. Category labels and date grouping must be derived from those fields; do not assume unsupported actor, target-link or deep-link properties.
+- CI success validates Maven tests, JavaScript syntax and the Docker build when those jobs complete. It does not prove live Neon, email-provider, Cloudinary, Razorpay, browser E2E or production deployment behavior.
+
+### Next verification gates
+1. Wait for the CI run on the latest feature-branch commit and record the final Maven, frontend syntax and Docker results.
+2. Review the rendered Vercel preview at desktop, tablet and mobile widths, including dark mode and authenticated role flows.
+3. Reconcile the homepage/theme PR chain before merging: `feat/subframe-theme-integration` targets `feat/interim-ui-theme`, which targets `release/autonomous-completion`.
+4. Keep live payments disabled until Razorpay sandbox verification is complete; verify OTP delivery and Cloudinary access using configured provider credentials before production sign-off.
