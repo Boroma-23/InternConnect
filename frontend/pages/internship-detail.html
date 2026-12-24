@@ -6,6 +6,7 @@
   <title>Opportunity Details — InternConnect</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="../assets/js/theme.js"></script>
   <link rel="stylesheet" href="../assets/css/tokens.css" />
   <link rel="stylesheet" href="../assets/css/base.css" />
   <link rel="stylesheet" href="../assets/css/components.css" />
@@ -67,12 +68,12 @@
               </div>
             </div>
 
-            <div class="ic-card-meta mt-4" style="padding:14px;background:var(--ic-bg);border:1px solid var(--ic-border);border-radius:var(--ic-radius-sm)">
-              <span class="ic-meta-item">${IC_ICONS.svg('mapPin', 15)} <span><strong>Location:</strong> ${IC_UI.escapeHtml(item.workMode === 'REMOTE' ? 'Work from home' : (item.location || 'India'))}</span></span>
-              <span class="ic-meta-item">${IC_ICONS.svg('rupee', 15)} <span><strong>Stipend:</strong> ${IC_UI.escapeHtml(IC_UI.formatStipend(item.stipendAmount, item.stipendType))}</span></span>
-              <span class="ic-meta-item">${IC_ICONS.svg('clock', 15)} <span><strong>Duration:</strong> ${IC_UI.escapeHtml(item.durationMonths ? `${item.durationMonths} months` : 'Flexible')}</span></span>
-              <span class="ic-meta-item">${IC_ICONS.svg('calendar', 15)} <span><strong>Start:</strong> ${IC_UI.escapeHtml(IC_UI.formatDate(item.startDate))}</span></span>
-              <span class="ic-meta-item">${IC_ICONS.svg('users', 15)} <span><strong>Openings:</strong> ${IC_UI.escapeHtml(item.openings || 1)}</span></span>
+            <div class="detail-facts">
+              <span class="detail-fact">${IC_ICONS.svg('mapPin', 16)} <span><strong>Location</strong>&nbsp;${IC_UI.escapeHtml(item.workMode === 'REMOTE' ? 'Work from home' : (item.location || 'India'))}</span></span>
+              <span class="detail-fact">${IC_ICONS.svg('rupee', 16)} <span><strong>Stipend</strong>&nbsp;${IC_UI.escapeHtml(IC_UI.formatStipend(item.stipendAmount, item.stipendType))}</span></span>
+              <span class="detail-fact">${IC_ICONS.svg('clock', 16)} <span><strong>Duration</strong>&nbsp;${IC_UI.escapeHtml(item.durationMonths ? `${item.durationMonths} months` : 'Flexible')}</span></span>
+              <span class="detail-fact">${IC_ICONS.svg('calendar', 16)} <span><strong>Start</strong>&nbsp;${IC_UI.escapeHtml(IC_UI.formatDate(item.startDate))}</span></span>
+              <span class="detail-fact">${IC_ICONS.svg('users', 16)} <span><strong>Openings</strong>&nbsp;${IC_UI.escapeHtml(item.openings || 1)}</span></span>
             </div>
 
             <div class="detail-section">
@@ -113,8 +114,8 @@
 
           <aside class="detail-sticky">
             <div class="card">
-              <div class="text-sm text-muted mb-2">Application deadline</div>
-              <div class="font-semibold mb-4">${IC_UI.escapeHtml(IC_UI.formatDate(item.applicationDeadline))}</div>
+              <h3 style="margin-bottom:12px">Ready to apply?</h3>
+              <div class="detail-deadline">${IC_ICONS.svg('calendar', 15)} <span>Apply by ${IC_UI.escapeHtml(IC_UI.formatDate(item.applicationDeadline))}</span></div>
               <div class="flex-col gap-2">
                 <button type="button" class="btn btn-primary w-full" id="apply-now-btn" ${item.alreadyApplied ? 'disabled' : ''}>
                   ${item.alreadyApplied ? 'Already Applied' : 'Apply Now'}

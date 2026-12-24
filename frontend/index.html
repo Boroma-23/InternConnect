@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="assets/js/theme.js"></script>
   <link rel="stylesheet" href="assets/css/tokens.css" />
   <link rel="stylesheet" href="assets/css/base.css" />
   <link rel="stylesheet" href="assets/css/components.css" />
@@ -16,12 +17,14 @@
   <div id="ic-header"></div>
 
   <main>
-    <!-- Hero / Search Band (compact, Internshala-inspired) -->
+    <!-- Hero / Search Band (premium ink hero) -->
     <section class="hero-band">
+      <div class="hero-band-glow" aria-hidden="true"></div>
       <div class="container hero-grid">
-        <div>
-          <h1 class="hero-title" data-i18n="hero.title">Launch your career with verified internships &amp; fresher jobs</h1>
-          <p class="hero-sub" data-i18n="hero.subtitle">Discover work-from-home, hybrid, and on-site opportunities directly from hiring teams.</p>
+        <div class="hero-copy">
+          <span class="hero-eyebrow">Internships &amp; Fresher Jobs</span>
+          <h1 class="hero-title">Launch your career with <span>verified internships</span> &amp; fresher jobs</h1>
+          <p class="hero-sub">Discover work-from-home, hybrid, and on-site opportunities directly from hiring teams. Build an ATS-ready resume, track applications, and connect with a student community.</p>
 
           <form class="search-panel" id="home-search-form">
             <div class="search-mode-tabs" role="tablist" aria-label="Search type">
@@ -34,24 +37,24 @@
               <div class="search-input-wrap">
                 <span id="icon-search-kw"></span>
                 <label class="sr-only" for="home-keyword">Role, company, or skill</label>
-                <input id="home-keyword" class="form-control" type="text" data-i18n-placeholder="search.keywordPlaceholder" placeholder="Search role, company, or skill (e.g. React, Java)" />
+                <input id="home-keyword" class="form-control" type="text" placeholder="Search role, company, or skill (e.g. React, Java)" />
               </div>
               <div class="search-input-wrap">
                 <span id="icon-search-loc"></span>
                 <label class="sr-only" for="home-location">Location</label>
-                <input id="home-location" class="form-control" type="text" data-i18n-placeholder="search.locationPlaceholder" placeholder="City or Remote" />
+                <input id="home-location" class="form-control" type="text" placeholder="City or Remote" />
               </div>
               <button type="submit" class="btn btn-primary" data-i18n="search.button">Search</button>
             </div>
           </form>
 
-          <div class="flex flex-wrap items-center gap-2 mt-3 text-xs text-muted">
-            <span>Popular searches:</span>
-            <a href="pages/internships.html?category=Web%20Development" class="chip">Web Development</a>
-            <a href="pages/internships.html?category=Data%20Science" class="chip">Data Science</a>
-            <a href="pages/internships.html?category=UI%2FUX%20Design" class="chip">UI/UX Design</a>
-            <a href="pages/internships.html?category=Marketing" class="chip">Marketing</a>
-            <a href="pages/internships.html?q=Java" class="chip">Java</a>
+          <div class="hero-popular flex flex-wrap items-center gap-2 text-xs">
+            <span>Popular:</span>
+            <a href="pages/internships.html?category=Web%20Development" class="hero-popular-link">Web Development</a>
+            <a href="pages/internships.html?category=Data%20Science" class="hero-popular-link">Data Science</a>
+            <a href="pages/internships.html?category=UI%2FUX%20Design" class="hero-popular-link">UI/UX Design</a>
+            <a href="pages/internships.html?category=Marketing" class="hero-popular-link">Marketing</a>
+            <a href="pages/internships.html?q=Java" class="hero-popular-link">Java</a>
           </div>
         </div>
 
@@ -65,9 +68,23 @@
           </ul>
           <div class="flex flex-wrap gap-2 mt-4">
             <a href="pages/auth.html?mode=register&role=STUDENT" class="btn btn-primary btn-sm">Student Sign Up</a>
-            <a href="pages/auth.html?mode=register&role=RECRUITER" class="btn btn-outline btn-sm">Recruiter Sign Up</a>
+            <a href="pages/auth.html?mode=register&role=RECRUITER" class="btn btn-hero-outline btn-sm">Recruiter Sign Up</a>
           </div>
         </aside>
+      </div>
+    </section>
+
+    <!-- Trust bar -->
+    <section class="trust-bar" aria-label="Platform principles">
+      <div class="container trust-bar-inner">
+        <span class="trust-item" id="trust-icon-1"></span>
+        <span class="trust-label">Verified companies &amp; moderated listings</span>
+        <span class="trust-divider" aria-hidden="true"></span>
+        <span class="trust-item" id="trust-icon-2"></span>
+        <span class="trust-label">Transparent stipends &amp; deadlines</span>
+        <span class="trust-divider" aria-hidden="true"></span>
+        <span class="trust-item" id="trust-icon-3"></span>
+        <span class="trust-label">Server-verified payments</span>
       </div>
     </section>
 
@@ -217,6 +234,9 @@
     IC_UI.init('');
     document.getElementById('icon-search-kw').innerHTML = IC_ICONS.svg('search', 16);
     document.getElementById('icon-search-loc').innerHTML = IC_ICONS.svg('mapPin', 16);
+    document.getElementById('trust-icon-1').innerHTML = IC_ICONS.svg('shield', 16);
+    document.getElementById('trust-icon-2').innerHTML = IC_ICONS.svg('checkCircle', 16);
+    document.getElementById('trust-icon-3').innerHTML = IC_ICONS.svg('lock', 16);
     document.getElementById('res-icon-1').innerHTML = IC_ICONS.svg('fileText', 18);
     document.getElementById('res-icon-2').innerHTML = IC_ICONS.svg('users', 18);
     document.getElementById('res-icon-3').innerHTML = IC_ICONS.svg('creditCard', 18);
