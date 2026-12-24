@@ -252,7 +252,7 @@
         const res = await IC_API.post('/auth/register', body);
         if (res && res.accessToken) {
           IC_API.setAuth(res);
-          IC_UI.toast('Account created! Please verify your email.', 'success');
+          IC_UI.toast('Account created and signed in successfully.', 'success');
           redirectAfterLogin(res.user);
         } else {
           showAlert('Account created. Check your email for the verification link before signing in.', 'success');
