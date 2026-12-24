@@ -103,7 +103,7 @@
                 <td class="font-semibold">${IC_UI.escapeHtml(c.name || '')}</td>
                 <td>${IC_UI.escapeHtml(c.industry || '—')}</td>
                 <td>${IC_UI.escapeHtml(c.headquarters || '—')}</td>
-                <td>${c.website ? `<a href="${IC_UI.escapeHtml(c.website)}" target="_blank" rel="noopener noreferrer">Website</a>` : '—'}</td>
+                <td class="text-xs">${IC_UI.escapeHtml(c.website || '—')}</td>
                 <td><span class="badge ${c.verified ? 'badge-green' : 'badge-yellow'}">${c.verified ? 'Verified' : 'Pending'}</span></td>
                 <td><button type="button" class="btn ${c.verified ? 'btn-secondary' : 'btn-primary'} btn-sm" data-company-verify="${c.id}" data-next="${!c.verified}">${c.verified ? 'Revoke' : 'Verify'}</button></td>
               </tr>`).join('') || '<tr><td colspan="6" class="text-muted">No companies registered yet.</td></tr>'}
