@@ -875,3 +875,78 @@
   .home-opportunity-tabs { gap:2px; }
   .home-opportunity-tab { padding:10px 9px; font-size:var(--ic-text-xs); }
 }
+
+
+/* Homepage visual system aligned to the supplied Subframe reference */
+.home-redesign { background:var(--ic-bg); }
+.home-hero { background:var(--ic-surface-muted); padding:64px 0 34px; }
+.home-hero-inner { max-width:1120px; }
+.home-kicker { color:var(--ic-primary); font-size:12px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; margin-bottom:14px; }
+.home-hero h1 { color:var(--ic-text); font-size:clamp(2.35rem,5vw,3.55rem); line-height:1.04; letter-spacing:-.055em; font-weight:800; max-width:850px; }
+.home-hero-copy { color:var(--ic-text-secondary); font-size:15px; line-height:1.65; max-width:680px; margin-top:14px; }
+.home-search { background:var(--ic-surface); border:1px solid var(--ic-border); border-radius:16px; padding:12px; margin-top:26px; box-shadow:var(--ic-shadow-md); }
+.home-search-tabs { display:flex; gap:4px; margin-bottom:10px; }
+.home-search-tab { border:0; background:transparent; color:var(--ic-text-secondary); padding:8px 13px; border-radius:8px; font:inherit; font-size:12px; font-weight:600; cursor:pointer; }
+.home-search-tab.active { color:var(--ic-text); background:var(--ic-surface-muted); }
+.home-search-fields { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(190px,.8fr) auto; gap:10px; }
+.home-search-field { min-width:0; display:flex; align-items:center; gap:9px; padding:0 12px; border:1px solid var(--ic-border); border-radius:9px; color:var(--ic-text-muted); }
+.home-search-field input { width:100%; min-width:0; height:44px; border:0; outline:0; background:transparent; color:var(--ic-text); font:inherit; font-size:13px; }
+.home-search-field input::placeholder { color:var(--ic-text-muted); }
+.home-search-fields .btn { min-height:44px; padding-inline:22px; }
+.home-quick-links { display:flex; flex-wrap:wrap; align-items:center; gap:8px 15px; padding:12px 3px 1px; color:var(--ic-text-muted); font-size:11px; }
+.home-quick-links a { color:var(--ic-text-secondary); text-decoration:none; }
+.home-quick-links a:hover { color:var(--ic-primary); }
+.home-category-section { padding-top:36px; }
+.home-redesign .category-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; }
+.home-redesign .category-card { display:block; padding:13px 14px; border:1px solid var(--ic-border); border-radius:10px; background:var(--ic-surface); box-shadow:none; text-decoration:none; transition:border-color .18s,transform .18s; }
+.home-redesign .category-card:hover { border-color:var(--ic-primary); transform:translateY(-2px); }
+.home-redesign .category-card .category-icon { display:none; }
+.home-redesign .category-card .font-semibold { color:var(--ic-text); margin-bottom:4px; }
+.home-opportunities { padding-top:30px; }
+.home-opportunities .section-header { margin-bottom:14px; }
+.home-opportunities .home-opportunity-tabs { display:flex; justify-content:flex-end; gap:4px; margin:-42px 0 16px; }
+.home-opportunities .home-opportunity-tab { border:1px solid transparent; background:transparent; color:var(--ic-text-secondary); border-radius:8px; padding:7px 12px; font-size:11px; font-weight:600; cursor:pointer; }
+.home-opportunities .home-opportunity-tab.active { color:var(--ic-text); background:var(--ic-surface-muted); border-color:var(--ic-border); }
+.home-opportunities .listing-grid-3 { grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.home-steps-section { background:var(--ic-surface-muted); padding:40px 0 42px; margin-top:28px; }
+.home-steps-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:22px; }
+.home-step { border-top:2px solid var(--ic-border-strong); padding-top:12px; }
+.home-step:first-child { border-color:var(--ic-primary); }
+.home-step > span,.home-audience-label { color:var(--ic-primary); font-size:11px; font-weight:700; }
+.home-step h3 { color:var(--ic-text); font-size:14px; margin-top:10px; }
+.home-step p { color:var(--ic-text-secondary); font-size:12px; line-height:1.55; margin-top:7px; }
+.home-audience-section { padding-top:34px; padding-bottom:36px; }
+.home-audience-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.home-audience-card { border:1px solid var(--ic-border); border-radius:12px; padding:23px; background:var(--ic-surface); }
+.home-audience-card h2 { font-size:19px; line-height:1.25; letter-spacing:-.025em; margin-top:8px; color:var(--ic-text); }
+.home-audience-card ul { list-style:none; padding:0; margin:13px 0 18px; display:grid; gap:8px; }
+.home-audience-card li { color:var(--ic-text-secondary); font-size:12px; }
+.home-audience-card li:before { content:"✓"; color:var(--ic-success); font-weight:700; margin-right:9px; }
+.home-audience-recruiter { background:#15171c; border-color:#15171c; }
+.home-audience-recruiter h2 { color:#fff; }
+.home-audience-recruiter li { color:#c5c9d1; }
+.home-audience-recruiter .home-audience-label { color:#9dbff5; }
+.home-audience-recruiter li:before { color:#9dbff5; }
+.home-trust-section { padding-top:8px; padding-bottom:42px; }
+.home-trust-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:28px; }
+.home-trust-grid article { min-width:0; }
+.home-trust-icon { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:8px; background:var(--ic-primary-soft); color:var(--ic-primary); }
+.home-trust-grid h3 { color:var(--ic-text); font-size:13px; margin-top:10px; }
+.home-trust-grid p { color:var(--ic-text-secondary); font-size:11px; line-height:1.6; margin-top:5px; }
+@media (max-width:760px) {
+  .home-hero { padding:42px 0 26px; }
+  .home-hero h1 { font-size:2.35rem; }
+  .desktop-break { display:none; }
+  .home-search-fields { grid-template-columns:1fr; }
+  .home-search-fields .btn { width:100%; }
+  .home-redesign .category-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .home-opportunities .home-opportunity-tabs { justify-content:flex-start; margin:0 0 14px; overflow-x:auto; }
+  .home-opportunities .listing-grid-3 { grid-template-columns:1fr; }
+  .home-steps-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+  .home-audience-grid,.home-trust-grid { grid-template-columns:1fr; }
+}
+@media (max-width:420px) {
+  .home-hero h1 { font-size:2rem; }
+  .home-redesign .category-card { padding:11px; }
+  .home-steps-grid { grid-template-columns:1fr; }
+}
