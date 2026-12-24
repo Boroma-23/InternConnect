@@ -950,3 +950,83 @@
   .home-redesign .category-card { padding:11px; }
   .home-steps-grid { grid-template-columns:1fr; }
 }
+
+
+/* Visual polish pass — clearer hierarchy, richer surfaces and tactile states */
+.home-hero {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  padding:76px 0 42px;
+  background:
+    radial-gradient(ellipse at 86% 14%, rgba(40,120,230,.13), transparent 34%),
+    radial-gradient(ellipse at 8% 95%, rgba(76,150,240,.09), transparent 38%),
+    var(--ic-surface-muted);
+}
+.home-hero:before,.home-hero:after { content:""; position:absolute; z-index:-1; pointer-events:none; border:1px solid color-mix(in srgb,var(--ic-primary) 15%,transparent); border-radius:50%; }
+.home-hero:before { width:440px;height:440px;right:-155px;top:-235px;box-shadow:0 0 0 38px color-mix(in srgb,var(--ic-primary) 3%,transparent),0 0 0 78px color-mix(in srgb,var(--ic-primary) 2%,transparent); }
+.home-hero:after { width:230px;height:230px;right:7%;bottom:-190px;box-shadow:0 0 0 24px color-mix(in srgb,var(--ic-primary) 3%,transparent); }
+.home-hero-inner { position:relative; }
+.home-kicker { display:inline-flex; align-items:center; gap:8px; padding:7px 11px; border:1px solid var(--ic-primary-border); border-radius:999px; background:var(--ic-primary-soft); }
+.home-kicker:before { content:""; width:6px;height:6px;border-radius:50%;background:var(--ic-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--ic-primary) 13%,transparent); }
+.home-hero h1 { max-width:790px; font-size:clamp(2.7rem,5.2vw,4.25rem); line-height:1.015; letter-spacing:-.065em; text-wrap:balance; }
+.home-hero-copy { max-width:620px; font-size:16px; line-height:1.7; margin-top:19px; }
+.home-search { max-width:980px; padding:14px; margin-top:32px; border-radius:14px; box-shadow:0 18px 55px -30px rgba(16,48,90,.32),var(--ic-shadow-sm); }
+.home-search-field { background:var(--ic-bg); transition:border-color .18s,box-shadow .18s; }
+.home-search-field:focus-within { border-color:var(--ic-primary); box-shadow:var(--ic-shadow-focus); }
+.home-search-fields .btn { min-width:190px; border-radius:8px; box-shadow:0 5px 12px -6px color-mix(in srgb,var(--ic-primary) 75%,transparent); }
+.home-quick-links { gap:9px 17px; padding-top:15px; }
+.home-quick-links a { padding:4px 0; border-bottom:1px solid transparent; transition:color .16s,border-color .16s; }
+.home-quick-links a:hover { border-color:var(--ic-primary); text-decoration:none; }
+.home-category-section { padding-top:48px; }
+.home-redesign .category-grid { gap:11px; }
+.home-redesign .category-card { position:relative; display:flex; align-items:center; gap:12px; min-height:78px; padding:14px; border-radius:11px; box-shadow:var(--ic-shadow-xs); }
+.home-redesign .category-card .category-icon { display:flex; width:38px;height:38px; border-radius:9px; background:var(--ic-primary-soft); color:var(--ic-primary); transition:transform .18s,background .18s; }
+.home-redesign .category-card:hover { box-shadow:var(--ic-shadow-md); transform:translateY(-3px); }
+.home-redesign .category-card:hover .category-icon { transform:scale(1.06); background:var(--ic-primary-border); }
+.home-redesign .category-card .font-semibold { font-size:13px; }
+.home-redesign .category-card .text-xs { font-size:11px; line-height:1.45; }
+.home-opportunities { padding-top:48px; padding-bottom:20px; }
+.home-opportunities .home-opportunity-tabs { margin-top:-39px; }
+.home-opportunities .home-opportunity-tab { padding:8px 13px; border-radius:7px; transition:background .16s,color .16s,border-color .16s; }
+.home-opportunities .home-opportunity-tab:hover { color:var(--ic-text); background:var(--ic-surface-muted); }
+.home-opportunities .listing-grid-3 { gap:14px; }
+.home-opportunities .internship-card { height:100%; border-radius:11px; box-shadow:var(--ic-shadow-xs); }
+.home-opportunities .internship-card:hover { border-color:var(--ic-primary-border); box-shadow:var(--ic-shadow-md); transform:translateY(-3px); }
+.home-steps-section { margin-top:38px; padding:54px 0 56px; }
+.home-steps-section .section-header { margin-bottom:28px; }
+.home-step { position:relative; border-top:1px solid var(--ic-border-strong); padding-top:17px; }
+.home-step:first-child { border-color:var(--ic-primary); }
+.home-step > span { display:inline-flex; padding:5px 8px; border-radius:6px; background:var(--ic-primary-soft); }
+.home-step h3 { font-size:15px; letter-spacing:-.015em; }
+.home-step p { font-size:13px; line-height:1.65; }
+.home-audience-section { padding-top:48px; padding-bottom:48px; }
+.home-audience-card { position:relative; overflow:hidden; min-height:310px; padding:28px; border-radius:14px; box-shadow:var(--ic-shadow-xs); }
+.home-audience-card h2 { max-width:420px; font-size:23px; letter-spacing:-.04em; }
+.home-audience-card ul { gap:11px; margin:18px 0 22px; }
+.home-audience-card li { font-size:13px; line-height:1.5; }
+.home-audience-card .btn { border-radius:8px; }
+.home-audience-recruiter:after { content:""; position:absolute; width:210px;height:210px;right:-90px;top:-95px;border:1px solid rgba(255,255,255,.13);border-radius:50%;box-shadow:0 0 0 25px rgba(255,255,255,.035),0 0 0 52px rgba(255,255,255,.025);pointer-events:none; }
+.home-trust-section { padding-top:14px; padding-bottom:58px; }
+.home-trust-grid { gap:20px; }
+.home-trust-grid article { padding:19px; border:1px solid var(--ic-border); border-radius:11px; background:var(--ic-surface); }
+.home-trust-icon { width:36px;height:36px;border-radius:9px; }
+.home-trust-grid h3 { font-size:14px; }
+.home-trust-grid p { font-size:12px; line-height:1.7; }
+.home-redesign a:focus-visible,.home-redesign button:focus-visible,.home-redesign input:focus-visible { outline:3px solid color-mix(in srgb,var(--ic-primary) 55%,transparent); outline-offset:3px; }
+@media (max-width:760px) {
+  .home-hero { padding:48px 0 30px; }
+  .home-hero h1 { font-size:clamp(2.3rem,9vw,3.15rem); }
+  .home-hero-copy { font-size:14px; }
+  .home-search { margin-top:24px; }
+  .home-search-fields .btn { min-width:0; }
+  .home-category-section { padding-top:34px; }
+  .home-opportunities { padding-top:34px; }
+  .home-opportunities .home-opportunity-tabs { margin-top:0; }
+  .home-steps-section { margin-top:24px; padding:38px 0; }
+  .home-audience-card { min-height:0; padding:22px; }
+  .home-trust-section { padding-bottom:38px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .home-redesign *, .home-redesign *:before, .home-redesign *:after { scroll-behavior:auto!important; transition-duration:.01ms!important; animation-duration:.01ms!important; animation-iteration-count:1!important; }
+}
