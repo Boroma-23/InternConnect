@@ -12,6 +12,8 @@ import com.internconnect.profile.RecruiterProfileRepository;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.springframework.data.domain.Page;
@@ -129,11 +131,18 @@ public class InternshipController {
                 String pattern = "%" + q.trim().toLowerCase() + "%";
                 query.distinct(true);
                 Join<Internship, String> skillsJoin = root.joinSet("skills", JoinType.LEFT);
+                Subquery<Long> companyMatch = query.subquery(Long.class);
+                Root<Company> company = companyMatch.from(Company.class);
+                companyMatch.select(company.get("id")).where(
+                        cb.equal(company.get("id"), root.get("companyId")),
+                        cb.like(cb.lower(company.get("name")), pattern)
+                );
                 preds.add(cb.or(
                         cb.like(cb.lower(root.get("title")), pattern),
                         cb.like(cb.lower(root.get("category")), pattern),
                         cb.like(cb.lower(root.get("location")), pattern),
-                        cb.like(cb.lower(skillsJoin), pattern)
+                        cb.like(cb.lower(skillsJoin), pattern),
+                        cb.exists(companyMatch)
                 ));
             }
             return cb.and(preds.toArray(new Predicate[0]));
