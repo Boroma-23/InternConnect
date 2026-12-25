@@ -18,8 +18,8 @@
   <main>
     <div class="page-heading-bar">
       <div class="container">
-        <h1 style="font-size:1.45rem">Subscription Plans &amp; Billing</h1>
-        <p class="text-sm text-muted">Monthly internship application quotas enforced server-side. Payments processed securely through Razorpay with server-side signature verification and idempotent webhooks.</p>
+        <h1 style="font-size:1.45rem" data-i18n="plans.heading">${IC_I18N.t('plans.heading')}</h1>
+        <p class="text-sm text-muted" data-i18n="plans.description">${IC_I18N.t('plans.description')}</p>
       </div>
     </div>
 
@@ -29,9 +29,9 @@
 
       <div class="card mt-6">
         <div class="card-header">
-          <h3>Payment &amp; Invoice History</h3>
+          <h3 data-i18n="plans.history">${IC_I18N.t('plans.history')}</h3>
         </div>
-        <div id="payment-history" class="text-sm text-muted">Sign in to view your payment history and invoices.</div>
+        <div id="payment-history" class="text-sm text-muted">${IC_I18N.t('plans.signInHistory')}</div>
       </div>
     </div>
   </main>
@@ -57,23 +57,23 @@
       const grid = document.getElementById('plans-grid');
       grid.innerHTML = plans.map((p) => {
         const isCurrent = p.code === activeCode;
-        const limitText = p.monthlyLimit < 0 ? 'Unlimited applications / month' : `${p.monthlyLimit} ${p.monthlyLimit === 1 ? 'application' : 'applications'} / month`;
+        const limitText = p.monthlyLimit < 0 ? IC_I18N.t('plans.unlimited') : `${p.monthlyLimit} ${p.monthlyLimit === 1 ? IC_I18N.t('plans.application') : IC_I18N.t('plans.applications')} / month`;
         return `
           <div class="plan-card ${p.recommended || p.code === 'SILVER' ? 'recommended' : ''}">
             <div class="flex items-center justify-between">
               <h3>${IC_UI.escapeHtml(p.name)}</h3>
-              ${isCurrent ? '<span class="badge badge-green">Current</span>' : (p.code === 'SILVER' ? '<span class="badge badge-blue">Popular</span>' : '')}
+              ${isCurrent ? `<span class="badge badge-green">${IC_I18N.t('plans.current')}</span>` : (p.code === 'SILVER' ? `<span class="badge badge-blue">${IC_I18N.t('plans.popular')}</span>` : '')}
             </div>
             <div class="plan-price">₹${Number(p.priceInr).toLocaleString('en-IN')} <span>/ month</span></div>
             <p class="text-sm text-muted">${IC_UI.escapeHtml(p.description || '')}</p>
             <ul class="plan-features">
               <li>${IC_ICONS.svg('checkCircle', 15)} <span>${IC_UI.escapeHtml(limitText)}</span></li>
-              <li>${IC_ICONS.svg('checkCircle', 15)} <span>Full marketplace &amp; filters</span></li>
-              <li>${IC_ICONS.svg('checkCircle', 15)} <span>Real-time application tracking</span></li>
+              <li>${IC_ICONS.svg('checkCircle', 15)} <span>${IC_I18N.t('plans.fullMarketplace')}</span></li>
+              <li>${IC_ICONS.svg('checkCircle', 15)} <span>${IC_I18N.t('plans.tracking')}</span></li>
             </ul>
             ${p.priceInr > 0
-              ? `<button type="button" class="btn ${isCurrent ? 'btn-secondary' : 'btn-primary'} w-full" data-upgrade="${IC_UI.escapeHtml(p.code)}" ${isCurrent ? 'disabled' : ''}>${isCurrent ? 'Active Plan' : `Upgrade to ${p.name}`}</button>`
-              : `<button type="button" class="btn btn-secondary w-full" disabled>${isCurrent ? 'Active Plan' : 'Included by default'}</button>`}
+              ? `<button type="button" class="btn ${isCurrent ? 'btn-secondary' : 'btn-primary'} w-full" data-upgrade="${IC_UI.escapeHtml(p.code)}" ${isCurrent ? 'disabled' : ''}>${isCurrent ? IC_I18N.t('plans.active') : `${IC_I18N.t('plans.upgrade')} ${p.name}`}</button>`
+              : `<button type="button" class="btn btn-secondary w-full" disabled>${isCurrent ? 'Active Plan' : IC_I18N.t('plans.included')}</button>`}
           </div>
         `;
       }).join('');
@@ -154,12 +154,12 @@
           const rows = hist.content || hist || [];
           const hEl = document.getElementById('payment-history');
           if (!rows.length) {
-            hEl.textContent = 'No payment records yet.';
+            hEl.textContent = IC_I18N.t('plans.noPayments');
           } else {
             hEl.innerHTML = `
               <div class="table-wrap">
                 <table class="data-table">
-                  <thead><tr><th>Date</th><th>Purpose</th><th>Amount</th><th>Status</th><th>Razorpay Order</th><th>Reference</th></tr></thead>
+                  <thead><tr><th>${IC_I18N.t('plans.date')}</th><th>${IC_I18N.t('plans.purpose')}</th><th>${IC_I18N.t('plans.amount')}</th><th>${IC_I18N.t('plans.status')}</th><th>${IC_I18N.t('plans.order')}</th><th>${IC_I18N.t('plans.reference')}</th></tr></thead>
                   <tbody>
                     ${rows.map((r) => `
                       <tr>
