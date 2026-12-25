@@ -44,7 +44,10 @@ public class SubscriptionController {
     @PostMapping("/orders")
     @Transactional
     public ApiResponse<Map<String, Object>> createOrder(@AuthenticationPrincipal AuthPrincipal p, @Valid @RequestBody OrderReq req) {
-        PaymentWindow.requireOpen();
+        // Test Mode is unrestricted for integration testing. Live payment orders retain the 05:00–11:45 IST window.
+        if (!razorpay.isTestMode()) {
+            PaymentWindow.requireOpen();
+        }
         SubscriptionPlan plan = planRepo.findByCodeIgnoreCase(req.planCode().trim())
                 .orElseThrow(() -> ApiException.notFound("Subscription plan not found."));
         if (plan.getPriceInr() <= 0) {

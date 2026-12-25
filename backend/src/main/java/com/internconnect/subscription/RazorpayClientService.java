@@ -35,6 +35,11 @@ public class RazorpayClientService {
         return props.getRazorpay().getKeyId();
     }
 
+    /** Test credentials bypass the business-hours restriction; live payments remain restricted. */
+    public boolean isTestMode() {
+        return "test".equalsIgnoreCase(props.getRazorpay().effectiveMode());
+    }
+
     public String createOrder(int amountPaise, String currency, String receipt) {
         if (!isConfigured()) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "RAZORPAY_NOT_CONFIGURED",
