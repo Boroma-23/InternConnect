@@ -27,7 +27,35 @@ services:
         sync: false
       - key: MAIL_ENABLED
         value: "false"
+      - key: MAIL_PROVIDER
+        value: brevo
       - key: MAIL_FROM
+        sync: false
+      - key: MAIL_FROM_NAME
+        value: InternConnect
+      - key: MAIL_REPLY_TO
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_MAX_ATTEMPTS
+        value: "3"
+      - key: MAIL_ALLOW_UNSENT_OTP
+        value: "false"
+      - key: APP_PUBLIC_URL
+        sync: false
+      - key: OTP_PEPPER
+        generateValue: true
+      - key: TRUST_FORWARDED_FOR
+        value: "true"
+      - key: FORWARDED_FOR_HEADER
+        value: X-Forwarded-For
+      - key: FORWARDED_FOR_POSITION
+        value: first
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
         sync: false
       - key: SMTP_HOST
         value: smtp.resend.com
@@ -49,5 +77,5 @@ services:
         sync: false
       - key: UPLOAD_DIR
         value: /tmp/internconnect-uploads
-    # Free service storage is ephemeral. Do not accept production uploads until
-    # a persistent disk or object-storage adapter has been configured.
+    # Cloudinary is the durable object store. Keep all three CLOUDINARY_* values configured.
+    # Local UPLOAD_DIR is only a development/fallback path; Render free disk is ephemeral.
