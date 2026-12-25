@@ -32,6 +32,8 @@
           <form id="post-form" class="flex-col gap-3">
             <label class="sr-only" for="post-content">Share a project, question, or milestone</label>
             <textarea id="post-content" class="form-control" placeholder="Share a project update, interview tip, or career question..." required></textarea>
+            <div id="mention-suggestions" class="card card-compact hidden" aria-live="polite"></div>
+            <p class="text-xs text-muted">Mention a student by typing @ followed by their name, then select a result.</p>
             <div class="flex items-center justify-between flex-wrap gap-2">
               <div class="flex items-center gap-2 flex-wrap">
                 <select id="post-visibility" class="form-control" style="width:auto;height:34px">
@@ -47,6 +49,12 @@
           </form>
         </div>
 
+        <form id="hashtag-search-form" class="flex items-center gap-2">
+          <input id="hashtag-search-q" class="form-control" maxlength="50" placeholder="Search a hashtag, e.g. internships" aria-label="Search hashtag" />
+          <button type="submit" class="btn btn-outline btn-sm">Search hashtag</button>
+          <button type="button" id="hashtag-clear" class="btn btn-ghost btn-sm" hidden>Clear</button>
+        </form>
+        <div id="hashtag-status" class="text-sm text-muted" aria-live="polite"></div>
         <div id="feed-list" class="flex-col gap-3">
           <div class="card skeleton" style="height:160px"></div>
         </div>
@@ -86,6 +94,67 @@
   <script>
     IC_UI.init('public-space');
     let feedPage = 0;
+    let activeHashtag = '';
+    const sharedPostId = new URLSearchParams(window.location.search).get('post');
+
+    document.getElementById('hashtag-search-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const raw = document.getElementById('hashtag-search-q').value.trim().replace(/^#/, '');
+      if (!/^[A-Za-z0-9_]{1,50}$/.test(raw)) {
+        IC_UI.toast('Enter a hashtag using 1–50 letters, numbers, or underscores.', 'error');
+        return;
+      }
+      activeHashtag = raw;
+      feedPage = 0;
+      document.getElementById('hashtag-clear').hidden = false;
+      document.getElementById('hashtag-status').textContent = 'Posts tagged #' + raw;
+      loadFeed();
+    });
+    document.getElementById('hashtag-clear').addEventListener('click', () => {
+      activeHashtag = '';
+      feedPage = 0;
+      document.getElementById('hashtag-search-q').value = '';
+      document.getElementById('hashtag-clear').hidden = true;
+      document.getElementById('hashtag-status').textContent = '';
+      loadFeed();
+    });
+
+    const postContent = document.getElementById('post-content');
+    const mentionBox = document.getElementById('mention-suggestions');
+    let mentionQueryInFlight = 0;
+    postContent.addEventListener('input', async () => {
+      const beforeCursor = postContent.value.slice(0, postContent.selectionStart);
+      const match = beforeCursor.match(/(?:^|\s)@([A-Za-z0-9 ._-]{2,80})$/);
+      if (!match || !IC_API.isAuthenticated()) {
+        mentionBox.classList.add('hidden');
+        return;
+      }
+      const query = match[1].trim();
+      const requestId = ++mentionQueryInFlight;
+      try {
+        const candidates = await IC_API.get('/public-space/mentions', { q: query });
+        if (requestId !== mentionQueryInFlight) return;
+        if (!candidates.length) {
+          mentionBox.classList.add('hidden');
+          return;
+        }
+        mentionBox.innerHTML = candidates.map((u) =>
+          '<button type="button" class="btn btn-ghost btn-sm" data-mention-id="' + Number(u.id) + '" data-mention-name="' + IC_UI.escapeHtml(u.fullName) + '">' + IC_UI.escapeHtml(u.fullName) + '</button>'
+        ).join('');
+        mentionBox.classList.remove('hidden');
+        mentionBox.querySelectorAll('[data-mention-id]').forEach((button) => button.addEventListener('click', () => {
+          const cursor = postContent.selectionStart;
+          const left = postContent.value.slice(0, cursor);
+          const right = postContent.value.slice(cursor);
+          const replaced = left.replace(/(?:^|\s)@[A-Za-z0-9 ._-]{2,80}$/, (token) => token.startsWith(' ') ? ' ' : '') + '@[' + button.dataset.mentionId + '] ';
+          postContent.value = replaced + right;
+          postContent.focus();
+          mentionBox.classList.add('hidden');
+        }));
+      } catch (_) {
+        mentionBox.classList.add('hidden');
+      }
+    });
 
     document.getElementById('post-media').addEventListener('change', (e) => {
       const f = e.target.files[0];
@@ -107,7 +176,11 @@
     async function loadFeed() {
       const el = document.getElementById('feed-list');
       try {
-        const res = await IC_API.get('/public-space/posts', { page: feedPage, size: 10 });
+        const res = sharedPostId && feedPage === 0 && !activeHashtag
+          ? { content: [await IC_API.get('/public-space/posts/' + encodeURIComponent(sharedPostId))], number: 0, totalPages: 1 }
+          : activeHashtag
+            ? await IC_API.get('/public-space/hashtags/' + encodeURIComponent(activeHashtag) + '/posts', { page: feedPage, size: 10 })
+            : await IC_API.get('/public-space/posts', { page: feedPage, size: 10 });
         const items = res.content || [];
         renderFeedPagination(res);
         if (!items.length) {
@@ -115,7 +188,7 @@
           return;
         }
         el.innerHTML = items.map((p) => `
-          <article class="post-card" data-post-id="${p.id}">
+          <article class="post-card" data-post-id="${p.id}" ${sharedPostId && Number(sharedPostId) === Number(p.id) ? 'style="outline:2px solid var(--ic-primary);outline-offset:3px"' : ''}>
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2">
                 <div class="avatar">${IC_UI.escapeHtml(IC_UI.initials(p.authorName))}</div>
@@ -129,7 +202,7 @@
                 <button type="button" class="btn btn-ghost btn-sm" data-report-post="${p.id}" title="Report post">${IC_ICONS.svg('flag', 14)}</button>
               </span>
             </div>
-            <p style="white-space:pre-line">${IC_UI.escapeHtml(p.content)}</p>
+            <p class="post-content" style="white-space:pre-line">${renderPostContent(p.displayContent || p.content)}</p>
             ${(p.media && p.media.length) ? `<div class="post-media-grid">${p.media.map((m) => m.mediaType === 'VIDEO' ? `<video controls src="${IC_UI.escapeHtml(m.url)}"></video>` : `<img src="${IC_UI.escapeHtml(m.url)}" alt="Post attachment" />`).join('')}</div>` : ''}
             <div class="flex items-center gap-3 pt-2" style="border-top:1px solid var(--ic-border)">
               <button type="button" class="btn btn-ghost btn-sm" data-like="${p.id}">${IC_ICONS.svg('heart', 14)} ${p.likeCount ?? 0} ${p.likedByMe ? 'Liked' : 'Like'}</button>
@@ -141,6 +214,19 @@
           </article>
         `).join('');
 
+        if (sharedPostId && feedPage === 0 && !activeHashtag) {
+          requestAnimationFrame(() => el.querySelector('[data-post-id]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+        }
+        el.querySelectorAll('[data-hashtag-link]').forEach((link) => link.addEventListener('click', (event) => {
+          event.preventDefault();
+          const tag = link.dataset.hashtagLink;
+          activeHashtag = tag;
+          feedPage = 0;
+          document.getElementById('hashtag-search-q').value = tag;
+          document.getElementById('hashtag-clear').hidden = false;
+          document.getElementById('hashtag-status').textContent = 'Posts tagged #' + tag;
+          loadFeed();
+        }));
         el.querySelectorAll('[data-like]').forEach((b) => b.addEventListener('click', async () => {
           try { await IC_API.post(`/public-space/posts/${b.dataset.like}/like`, {}); loadFeed(); }
           catch (err) { IC_UI.toast(err.message, 'error'); }
@@ -208,6 +294,12 @@
         if (err.code === 'NETWORK_ERROR') IC_UI.showOfflineBanner(err.message);
         el.innerHTML = `<div class="state-box"><p>${IC_UI.escapeHtml(err.message)}</p></div>`;
       }
+    }
+
+    // Escape first, then linkify only validated hashtag tokens. Post text is never treated as raw HTML.
+    function renderPostContent(content) {
+      return IC_UI.escapeHtml(content || '').replace(/(^|\s)#([A-Za-z0-9_]{1,50})\b/g,
+        (match, prefix, tag) => prefix + '<a href="?hashtag=' + encodeURIComponent(tag) + '" data-hashtag-link="' + tag + '">#' + tag + '</a>');
     }
 
     function renderFeedPagination(page) {
