@@ -237,7 +237,7 @@ public class PublicSpaceController {
             m.put("parentCommentId", c.getParentCommentId());
             m.put("authorId", c.getAuthorId());
             m.put("authorName", author != null ? author.getFullName() : "Member");
-            m.put("content", c.getContent());
+            m.put("content", displayMentions(c.getContent()));
             m.put("createdAt", c.getCreatedAt());
             return m;
         }).toList();
@@ -353,6 +353,37 @@ public class PublicSpaceController {
         }
     }
 
+    private String displayMentions(String content) {
+        if (content == null || content.isEmpty()) return content;
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("@\\[(\\d{1,19})\\]").matcher(content);
+        Set<Long> ids = new HashSet<>();
+        while (matcher.find()) {
+            try { ids.add(Long.parseLong(matcher.group(1))); }
+            catch (NumberFormatException ignored) { /* Ignore malformed mention tokens. */ }
+        }
+        if (ids.isEmpty()) return content;
+        Map<Long, String> names = new HashMap<>();
+        userRepo.findAllById(ids).forEach(user -> {
+            if (user.getRole() == User.Role.STUDENT && !user.isSuspended()) {
+                names.put(user.getId(), user.getFullName());
+            }
+        });
+        matcher = java.util.regex.Pattern.compile("@\\[(\\d{1,19})\\]").matcher(content);
+        StringBuffer rendered = new StringBuffer();
+        while (matcher.find()) {
+            String replacement;
+            try {
+                Long id = Long.parseLong(matcher.group(1));
+                replacement = "@" + names.getOrDefault(id, "Member");
+            } catch (NumberFormatException ignored) {
+                replacement = "@Member";
+            }
+            matcher.appendReplacement(rendered, java.util.regex.Matcher.quoteReplacement(replacement));
+        }
+        matcher.appendTail(rendered);
+        return rendered.toString();
+    }
+
     private String cleanVisibility(String v) {
         return "CONNECTIONS_ONLY".equalsIgnoreCase(v) ? "CONNECTIONS_ONLY" : "PUBLIC";
     }
@@ -372,6 +403,7 @@ public class PublicSpaceController {
         m.put("authorId", post.getAuthorId());
         m.put("authorName", author != null ? author.getFullName() : "Member");
         m.put("content", post.getContent());
+        m.put("displayContent", displayMentions(post.getContent()));
         m.put("visibility", post.getVisibility());
         m.put("media", mediaRepo.findByPostId(post.getId()));
         m.put("likeCount", likeRepo.countByPostId(post.getId()));
