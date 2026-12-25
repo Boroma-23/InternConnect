@@ -151,7 +151,7 @@
         });
         document.getElementById('email-otp-verify')?.addEventListener('click', async () => {
           const otp = document.getElementById('email-otp-code')?.value.trim();
-          if (!otp || !/^\\d{6}$/.test(otp)) { IC_UI.toast('Enter the 6-digit verification code.', 'warning'); return; }
+          if (!otp || !/^\d{6}$/.test(otp)) { IC_UI.toast('Enter the 6-digit verification code.', 'warning'); return; }
           try {
             await IC_API.post('/security/email-verification/verify', { otp });
             const user = IC_API.getUser();
