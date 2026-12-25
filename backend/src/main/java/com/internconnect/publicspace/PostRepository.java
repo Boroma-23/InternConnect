@@ -21,5 +21,26 @@ public interface PostRepository extends JpaRepository<Post, Long> {
             """)
     Page<Post> findVisibleToAuthors(@Param("visibleAuthorIds") Collection<Long> visibleAuthorIds, Pageable pageable);
 
+
+    @Query("""
+            select p from Post p
+            where p.deleted = false
+              and lower(p.content) like lower(concat('%#', :tag, '%'))
+              and (p.visibility = 'PUBLIC' or p.authorId in :visibleAuthorIds)
+            order by p.createdAt desc
+            """)
+    Page<Post> findVisibleByHashtag(@Param("tag") String tag,
+                                    @Param("visibleAuthorIds") Collection<Long> visibleAuthorIds,
+                                    Pageable pageable);
+
+    @Query("""
+            select p from Post p
+            where p.deleted = false
+              and lower(p.content) like lower(concat('%#', :tag, '%'))
+              and p.visibility = 'PUBLIC'
+            order by p.createdAt desc
+            """)
+    Page<Post> findPublicByHashtag(@Param("tag") String tag, Pageable pageable);
+
     long countByAuthorIdAndDeletedFalseAndCreatedAtAfter(Long authorId, Instant after);
 }
