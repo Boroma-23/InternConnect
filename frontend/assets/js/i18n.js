@@ -49,7 +49,8 @@ window.IC_I18N = (function () {
       'msg.frenchOtpTitle': 'Verify email to switch to French',
       'msg.frenchOtpDesc': 'Switching language preference to French requires email OTP verification for security.',
       'msg.requiredField': 'This field is required.',
-      'msg.invalidEmail': 'Please enter a valid email address.'
+      'msg.invalidEmail': 'Please enter a valid email address.',
+      'plans.heading': 'Subscription Plans & Billing', 'plans.description': 'Monthly application quotas are enforced server-side. Payments are processed securely through Razorpay.', 'plans.history': 'Payment & Invoice History', 'plans.signInHistory': 'Sign in to view your payment history and invoices.', 'plans.unlimited': 'Unlimited applications / month', 'plans.application': 'application', 'plans.applications': 'applications', 'plans.fullMarketplace': 'Full marketplace & filters', 'plans.tracking': 'Real-time application tracking', 'plans.current': 'Current', 'plans.popular': 'Popular', 'plans.active': 'Active Plan', 'plans.included': 'Included by default', 'plans.upgrade': 'Upgrade to', 'plans.noPayments': 'No payment records yet.', 'plans.date': 'Date', 'plans.purpose': 'Purpose', 'plans.amount': 'Amount', 'plans.status': 'Status', 'plans.order': 'Razorpay Order', 'plans.reference': 'Reference'
     },
     es: {
       'nav.internships': 'Pasantías',
@@ -97,7 +98,8 @@ window.IC_I18N = (function () {
       'msg.frenchOtpTitle': 'Verifica tu correo para cambiar a francés',
       'msg.frenchOtpDesc': 'Cambiar al idioma francés requiere verificación OTP por correo electrónico.',
       'msg.requiredField': 'Este campo es obligatorio.',
-      'msg.invalidEmail': 'Ingresa un correo electrónico válido.'
+      'msg.invalidEmail': 'Ingresa un correo electrónico válido.',
+      'plans.heading': 'Planes y facturación', 'plans.description': 'Los límites mensuales de solicitudes se aplican en el servidor. Los pagos se procesan de forma segura mediante Razorpay.', 'plans.history': 'Historial de pagos y facturas', 'plans.signInHistory': 'Inicia sesión para ver tu historial de pagos y facturas.', 'plans.unlimited': 'Solicitudes ilimitadas / mes', 'plans.application': 'solicitud', 'plans.applications': 'solicitudes', 'plans.fullMarketplace': 'Mercado completo y filtros', 'plans.tracking': 'Seguimiento de solicitudes en tiempo real', 'plans.current': 'Actual', 'plans.popular': 'Popular', 'plans.active': 'Plan activo', 'plans.included': 'Incluido por defecto', 'plans.upgrade': 'Mejorar a', 'plans.noPayments': 'Aún no hay pagos.', 'plans.date': 'Fecha', 'plans.purpose': 'Concepto', 'plans.amount': 'Importe', 'plans.status': 'Estado', 'plans.order': 'Pedido de Razorpay', 'plans.reference': 'Referencia'
     },
     hi: {
       'nav.internships': 'इंटर्नशिप',
@@ -145,7 +147,8 @@ window.IC_I18N = (function () {
       'msg.frenchOtpTitle': 'फ़्रेंच में बदलने के लिए ईमेल सत्यापित करें',
       'msg.frenchOtpDesc': 'सुरक्षा के लिए फ़्रेंच भाषा चुनने पर ईमेल OTP सत्यापन आवश्यक है।',
       'msg.requiredField': 'यह फ़ील्ड आवश्यक है।',
-      'msg.invalidEmail': 'कृपया मान्य ईमेल पता दर्ज करें।'
+      'msg.invalidEmail': 'कृपया मान्य ईमेल पता दर्ज करें।',
+      'plans.heading': 'सब्सक्रिप्शन प्लान और बिलिंग', 'plans.description': 'मासिक आवेदन सीमा सर्वर पर लागू होती है। भुगतान Razorpay के माध्यम से सुरक्षित रूप से किए जाते हैं।', 'plans.history': 'भुगतान और इनवॉइस इतिहास', 'plans.signInHistory': 'भुगतान इतिहास और इनवॉइस देखने के लिए लॉगिन करें।', 'plans.unlimited': 'प्रति माह असीमित आवेदन', 'plans.application': 'आवेदन', 'plans.applications': 'आवेदन', 'plans.fullMarketplace': 'पूरा मार्केटप्लेस और फ़िल्टर', 'plans.tracking': 'रीयल-टाइम आवेदन ट्रैकिंग', 'plans.current': 'वर्तमान', 'plans.popular': 'लोकप्रिय', 'plans.active': 'सक्रिय प्लान', 'plans.included': 'डिफ़ॉल्ट रूप से शामिल', 'plans.upgrade': 'इसमें अपग्रेड करें', 'plans.noPayments': 'अभी कोई भुगतान रिकॉर्ड नहीं है।', 'plans.date': 'तारीख', 'plans.purpose': 'उद्देश्य', 'plans.amount': 'राशि', 'plans.status': 'स्थिति', 'plans.order': 'Razorpay ऑर्डर', 'plans.reference': 'संदर्भ'
     },
     pt: {
       'nav.internships': 'Estágios',
@@ -193,7 +196,8 @@ window.IC_I18N = (function () {
       'msg.frenchOtpTitle': 'Verifique seu e-mail para mudar para francês',
       'msg.frenchOtpDesc': 'Mudar para francês exige verificação OTP por e-mail.',
       'msg.requiredField': 'Este campo é obrigatório.',
-      'msg.invalidEmail': 'Digite um e-mail válido.'
+      'msg.invalidEmail': 'Digite um e-mail válido.',
+      'plans.heading': 'Planos e cobrança', 'plans.description': 'Os limites mensais de candidaturas são aplicados no servidor. Os pagamentos são processados com segurança pelo Razorpay.', 'plans.history': 'Histórico de pagamentos e faturas', 'plans.signInHistory': 'Entre para ver seu histórico de pagamentos e faturas.', 'plans.unlimited': 'Candidaturas ilimitadas / mês', 'plans.application': 'candidatura', 'plans.applications': 'candidaturas', 'plans.fullMarketplace': 'Marketplace completo e filtros', 'plans.tracking': 'Acompanhamento de candidaturas em tempo real', 'plans.current': 'Atual', 'plans.popular': 'Popular', 'plans.active': 'Plano ativo', 'plans.included': 'Incluído por padrão', 'plans.upgrade': 'Mudar para', 'plans.noPayments': 'Ainda não há pagamentos.', 'plans.date': 'Data', 'plans.purpose': 'Finalidade', 'plans.amount': 'Valor', 'plans.status': 'Estado', 'plans.order': 'Pedido Razorpay', 'plans.reference': 'Referência'
     },
     zh: {
       'nav.internships': '实习',
@@ -241,7 +245,8 @@ window.IC_I18N = (function () {
       'msg.frenchOtpTitle': '切换至法语需验证邮箱',
       'msg.frenchOtpDesc': '出于安全考虑，切换到法语需要完成邮箱 OTP 验证。',
       'msg.requiredField': '此项为必填项。',
-      'msg.invalidEmail': '请输入有效的邮箱地址。'
+      'msg.invalidEmail': '请输入有效的邮箱地址。',
+      'plans.heading': '订阅方案与账单', 'plans.description': '每月申请额度由服务器执行。付款通过 Razorpay 安全处理。', 'plans.history': '付款与发票记录', 'plans.signInHistory': '登录后查看付款记录和发票。', 'plans.unlimited': '每月无限次申请', 'plans.application': '次申请', 'plans.applications': '次申请', 'plans.fullMarketplace': '完整职位市场与筛选', 'plans.tracking': '实时申请跟踪', 'plans.current': '当前', 'plans.popular': '热门', 'plans.active': '当前方案', 'plans.included': '默认包含', 'plans.upgrade': '升级至', 'plans.noPayments': '暂无付款记录。', 'plans.date': '日期', 'plans.purpose': '用途', 'plans.amount': '金额', 'plans.status': '状态', 'plans.order': 'Razorpay 订单', 'plans.reference': '参考编号'
     },
     fr: {
       'nav.internships': 'Stages',
@@ -289,7 +294,8 @@ window.IC_I18N = (function () {
       'msg.frenchOtpTitle': 'Vérifiez votre e-mail pour activer le français',
       'msg.frenchOtpDesc': 'Le passage au français nécessite une vérification OTP par e-mail.',
       'msg.requiredField': 'Ce champ est obligatoire.',
-      'msg.invalidEmail': 'Veuillez saisir une adresse e-mail valide.'
+      'msg.invalidEmail': 'Veuillez saisir une adresse e-mail valide.',
+      'plans.heading': 'Abonnements et facturation', 'plans.description': 'Les quotas mensuels de candidatures sont appliqués côté serveur. Les paiements sont traités en toute sécurité par Razorpay.', 'plans.history': 'Historique des paiements et factures', 'plans.signInHistory': 'Connectez-vous pour consulter vos paiements et factures.', 'plans.unlimited': 'Candidatures illimitées / mois', 'plans.application': 'candidature', 'plans.applications': 'candidatures', 'plans.fullMarketplace': 'Marché complet et filtres', 'plans.tracking': 'Suivi des candidatures en temps réel', 'plans.current': 'Actuel', 'plans.popular': 'Populaire', 'plans.active': 'Forfait actif', 'plans.included': 'Inclus par défaut', 'plans.upgrade': 'Passer à', 'plans.noPayments': 'Aucun paiement pour le moment.', 'plans.date': 'Date', 'plans.purpose': 'Objet', 'plans.amount': 'Montant', 'plans.status': 'Statut', 'plans.order': 'Commande Razorpay', 'plans.reference': 'Référence'
     }
   };
 
@@ -303,6 +309,7 @@ window.IC_I18N = (function () {
     localStorage.setItem('ic_lang', code);
     document.documentElement.lang = code;
     applyTranslations();
+    window.dispatchEvent(new Event('ic:languagechange'));
   }
 
   function t(key) {
