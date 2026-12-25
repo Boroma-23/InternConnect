@@ -59,8 +59,9 @@ public class PaymentController {
     public ApiResponse<PageResponse<Payment>> history(@AuthenticationPrincipal AuthPrincipal p,
                                                       @RequestParam(defaultValue = "0") int page,
                                                       @RequestParam(defaultValue = "20") int size) {
-        return ApiResponse.ok(PageResponse.from(
-                paymentRepo.findByUserIdOrderByCreatedAtDesc(p.userId(), PageRequest.of(Math.max(0, page), Math.min(50, Math.max(1, size))))));
+        var payments = paymentRepo.findByUserIdOrderByCreatedAtDesc(
+                p.userId(), PageRequest.of(Math.max(0, page), Math.min(50, Math.max(1, size))));
+        return ApiResponse.ok(PageResponse.from(payments.map(this::toSafePaymentDto)));
     }
 
     @PostMapping("/verify")
@@ -82,7 +83,7 @@ public class PaymentController {
         captureAndActivate(pay, req.razorpay_payment_id(), req.razorpay_signature());
         audit.record(p.userId(), p.email(), "PAYMENT_VERIFIED", "PAYMENT", String.valueOf(pay.getId()), null,
                 "Purpose=" + pay.getPurpose() + " Order=" + pay.getRazorpayOrderId());
-        return ApiResponse.ok("Payment verified.", pay);
+        return ApiResponse.ok("Payment verified.", toSafePaymentDto(pay));
     }
 
     @PostMapping("/webhook")
@@ -122,6 +123,21 @@ public class PaymentController {
             });
         }
         return ApiResponse.ok(Map.of("processed", true));
+    }
+
+    // Never serialize Razorpay signatures or internal payment references to browser clients.
+    private Map<String, Object> toSafePaymentDto(Payment pay) {
+        return Map.of(
+                "id", pay.getId(),
+                "purpose", pay.getPurpose(),
+                "amountPaise", pay.getAmountPaise(),
+                "currency", pay.getCurrency(),
+                "status", pay.getStatus(),
+                "razorpayOrderId", pay.getRazorpayOrderId() == null ? "" : pay.getRazorpayOrderId(),
+                "razorpayPaymentId", pay.getRazorpayPaymentId() == null ? "" : pay.getRazorpayPaymentId(),
+                "invoiceNumber", pay.getInvoiceNumber() == null ? "" : pay.getInvoiceNumber(),
+                "createdAt", pay.getCreatedAt()
+        );
     }
 
     private void captureAndActivate(Payment pay, String paymentId, String sig) {
