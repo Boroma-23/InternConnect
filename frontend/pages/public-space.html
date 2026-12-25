@@ -293,7 +293,7 @@
 
     // Escape first, then linkify only validated hashtag tokens. Post text is never treated as raw HTML.
     function renderPostContent(content) {
-      return IC_UI.escapeHtml(content || '').replace(/(^|\\s)#([A-Za-z0-9_]{1,50})\\b/g,
+      return IC_UI.escapeHtml(content || '').replace(/(^|\s)#([A-Za-z0-9_]{1,50})\b/g,
         (match, prefix, tag) => prefix + '<a href="?hashtag=' + encodeURIComponent(tag) + '" data-hashtag-link="' + tag + '">#' + tag + '</a>');
     }
 
