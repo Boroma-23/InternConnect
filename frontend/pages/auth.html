@@ -19,17 +19,17 @@
     <div class="container auth-wrap">
       <div>
         <div class="auth-pitch">
-          <span class="badge badge-blue mb-3">Role-Based Secure Access</span>
-          <h1>Build your career or hire top student talent</h1>
-          <p class="text-secondary mt-2">One platform with dedicated workspaces for Students, Recruiters, and Administrators.</p>
+          <span class="badge badge-blue mb-3" data-i18n="auth.badge">Role-Based Secure Access</span>
+          <h1 data-i18n="auth.pitchTitle">Build your career or hire top student talent</h1>
+          <p class="text-secondary mt-2" data-i18n="auth.pitchSubtitle">One platform with dedicated workspaces for Students, Recruiters, and Administrators.</p>
           <ul class="auth-points" id="auth-points"></ul>
           <div class="card mt-6">
-            <h4 class="mb-2">Account Security Policies</h4>
+            <h4 class="mb-2" data-i18n="auth.securityTitle">Account Security Policies</h4>
             <ul class="hero-summary-list">
-              <li>Passwords hashed with BCrypt; JWT access + rotating refresh tokens.</li>
-              <li>Chrome sign-ins require email OTP verification (treated as a risk signal).</li>
-              <li>Mobile sign-ins are permitted between 10:00 AM and 1:00 PM IST (server-enforced).</li>
-              <li>Password recovery is rate-limited to 1 request per 24 hours with expiring OTP/tokens.</li>
+              <li data-i18n="auth.policy1">Passwords hashed with BCrypt; JWT access + rotating refresh tokens.</li>
+              <li data-i18n="auth.policy2">Chrome sign-ins require email OTP verification (treated as a risk signal).</li>
+              <li data-i18n="auth.policy3">Mobile sign-ins are permitted between 10:00 AM and 1:00 PM IST (server-enforced).</li>
+              <li data-i18n="auth.policy4">Password recovery is rate-limited to 1 request per 24 hours with expiring OTP/tokens.</li>
             </ul>
           </div>
         </div>
@@ -37,9 +37,9 @@
 
       <div class="auth-card">
         <div class="tabs mb-4" role="tablist">
-          <button type="button" class="tab-btn active" data-auth-tab="login">Login</button>
-          <button type="button" class="tab-btn" data-auth-tab="register">Register</button>
-          <button type="button" class="tab-btn" data-auth-tab="forgot">Account Recovery</button>
+          <button type="button" class="tab-btn active" data-auth-tab="login" data-i18n="auth.tabLogin">Login</button>
+          <button type="button" class="tab-btn" data-auth-tab="register" data-i18n="auth.tabRegister">Register</button>
+          <button type="button" class="tab-btn" data-auth-tab="forgot" data-i18n="auth.tabRecovery">Account Recovery</button>
         </div>
 
         <div id="auth-alert"></div>
@@ -47,74 +47,74 @@
         <!-- Login Form -->
         <form id="login-form" class="flex-col gap-3">
           <div class="form-group">
-            <label class="form-label" for="login-email">Email address</label>
+            <label class="form-label" for="login-email" data-i18n="auth.email">Email address</label>
             <input id="login-email" type="email" class="form-control" required autocomplete="email" placeholder="you@example.com" />
           </div>
           <div class="form-group">
-            <label class="form-label" for="login-password">Password</label>
-            <input id="login-password" type="password" class="form-control" required autocomplete="current-password" placeholder="Enter password" />
+            <label class="form-label" for="login-password" data-i18n="auth.password">Password</label>
+            <input id="login-password" type="password" class="form-control" required autocomplete="current-password" data-i18n-placeholder="auth.passwordPlaceholder" placeholder="Enter password" />
           </div>
           <div class="form-group hidden" id="login-otp-group">
-            <label class="form-label" for="login-otp">Email OTP (required for Chrome login)</label>
-            <input id="login-otp" type="text" maxlength="6" class="form-control" placeholder="6-digit OTP sent to your email" autocomplete="one-time-code" />
+            <label class="form-label" for="login-otp" data-i18n="auth.otpLabel">Email OTP (required for Chrome login)</label>
+            <input id="login-otp" type="text" maxlength="6" class="form-control" data-i18n-placeholder="auth.otpPlaceholder" placeholder="6-digit OTP sent to your email" autocomplete="one-time-code" />
           </div>
-          <button type="submit" class="btn btn-primary w-full mt-2" id="login-submit-btn">Sign In</button>
+          <button type="submit" class="btn btn-primary w-full mt-2" id="login-submit-btn" data-i18n="auth.loginBtn">Sign In</button>
         </form>
 
         <!-- Register Form -->
         <form id="register-form" class="flex-col gap-3 hidden">
           <div class="form-group">
-            <label class="form-label">I am registering as</label>
+            <label class="form-label" data-i18n="auth.registerAs">I am registering as</label>
             <div class="flex gap-4">
-              <label class="checkbox-label"><input type="radio" name="reg-role" value="STUDENT" checked /> Student</label>
-              <label class="checkbox-label"><input type="radio" name="reg-role" value="RECRUITER" /> Recruiter</label>
+              <label class="checkbox-label"><input type="radio" name="reg-role" value="STUDENT" checked /> <span data-i18n="auth.student">Student</span></label>
+              <label class="checkbox-label"><input type="radio" name="reg-role" value="RECRUITER" /> <span data-i18n="auth.recruiter">Recruiter</span></label>
             </div>
           </div>
           <div class="form-group">
-            <label class="form-label" for="reg-name">Full name <span class="req">*</span></label>
-            <input id="reg-name" type="text" class="form-control" required minlength="2" placeholder="Your full name" />
+            <label class="form-label" for="reg-name"><span data-i18n="auth.fullName">Full name</span> <span class="req">*</span></label>
+            <input id="reg-name" type="text" class="form-control" required minlength="2" data-i18n-placeholder="auth.namePlaceholder" placeholder="Your full name" />
           </div>
           <div class="form-group">
-            <label class="form-label" for="reg-email">Email address <span class="req">*</span></label>
+            <label class="form-label" for="reg-email"><span data-i18n="auth.email">Email address</span> <span class="req">*</span></label>
             <input id="reg-email" type="email" class="form-control" required placeholder="you@example.com" />
           </div>
           <div class="form-group">
-            <label class="form-label" for="reg-phone">Mobile number (optional)</label>
+            <label class="form-label" for="reg-phone" data-i18n="auth.phone">Mobile number (optional)</label>
             <input id="reg-phone" type="tel" class="form-control" placeholder="+91 9876543210" />
           </div>
           <div class="form-group hidden" id="reg-company-group">
-            <label class="form-label" for="reg-company">Company name <span class="req">*</span></label>
-            <input id="reg-company" type="text" class="form-control" placeholder="Organization name" />
+            <label class="form-label" for="reg-company"><span data-i18n="auth.company">Company name</span> <span class="req">*</span></label>
+            <input id="reg-company" type="text" class="form-control" data-i18n-placeholder="auth.companyPlaceholder" placeholder="Organization name" />
           </div>
           <div class="form-group">
-            <label class="form-label" for="reg-password">Password <span class="req">*</span></label>
-            <input id="reg-password" type="password" class="form-control" required minlength="8" placeholder="At least 8 characters, upper/lower/digit" />
+            <label class="form-label" for="reg-password"><span data-i18n="auth.password">Password</span> <span class="req">*</span></label>
+            <input id="reg-password" type="password" class="form-control" required minlength="8" data-i18n-placeholder="auth.passwordHint" placeholder="At least 8 characters, upper/lower/digit" />
           </div>
-          <button type="submit" class="btn btn-primary w-full mt-2">Create Account</button>
+          <button type="submit" class="btn btn-primary w-full mt-2" data-i18n="auth.createAccount">Create Account</button>
         </form>
 
         <!-- Forgot Password / Recovery -->
         <div id="forgot-panel" class="flex-col gap-3 hidden">
-          <p class="text-sm text-muted">Enter your registered email or mobile number. To prevent abuse, only 1 recovery request is allowed per 24 hours.</p>
+          <p class="text-sm text-muted" data-i18n="auth.recoveryIntro">Enter your registered email or mobile number. To prevent abuse, only 1 recovery request is allowed per 24 hours.</p>
           <form id="forgot-request-form" class="flex-col gap-3">
             <div class="form-group">
-              <label class="form-label" for="forgot-identifier">Email or mobile number</label>
-              <input id="forgot-identifier" type="text" class="form-control" required placeholder="you@example.com or +91..." />
+              <label class="form-label" for="forgot-identifier" data-i18n="auth.identifier">Email or mobile number</label>
+              <input id="forgot-identifier" type="text" class="form-control" required data-i18n-placeholder="auth.identifierPlaceholder" placeholder="you@example.com or +91..." />
             </div>
-            <button type="submit" class="btn btn-outline w-full">Send Recovery OTP / Token</button>
+            <button type="submit" class="btn btn-outline w-full" data-i18n="auth.sendRecovery">Send Recovery OTP / Token</button>
           </form>
           <div class="dropdown-divider"></div>
           <form id="forgot-reset-form" class="flex-col gap-3">
             <div class="form-group">
-              <label class="form-label" for="reset-identifier">Registered Email / Mobile</label>
+              <label class="form-label" for="reset-identifier" data-i18n="auth.registeredIdentifier">Registered Email / Mobile</label>
               <input id="reset-identifier" type="text" class="form-control" required />
             </div>
             <div class="form-group">
-              <label class="form-label" for="reset-otp">OTP / Reset Code</label>
-              <input id="reset-otp" type="text" class="form-control" required maxlength="6" placeholder="6-digit code" />
+              <label class="form-label" for="reset-otp" data-i18n="auth.resetCode">OTP / Reset Code</label>
+              <input id="reset-otp" type="text" class="form-control" required maxlength="6" data-i18n-placeholder="auth.codePlaceholder" placeholder="6-digit code" />
             </div>
-            <p class="text-xs text-muted">After verifying the OTP, a temporary password will be sent to your registered email. You must change it after signing in.</p>
-            <button type="submit" class="btn btn-primary w-full">Verify OTP & Send Temporary Password</button>
+            <p class="text-xs text-muted" data-i18n="auth.tempPasswordNote">After verifying the OTP, a temporary password will be sent to your registered email. You must change it after signing in.</p>
+            <button type="submit" class="btn btn-primary w-full" data-i18n="auth.verifySendTemp">Verify OTP & Send Temporary Password</button>
           </form>
         </div>
       </div>
@@ -133,15 +133,21 @@
     const sp = new URLSearchParams(window.location.search);
     const alertBox = document.getElementById('auth-alert');
 
-    // Icon bullets for the pitch column
-    document.getElementById('auth-points').innerHTML = [
-      { icon: 'briefcase', text: 'Verified internships and fresher jobs from moderated companies.' },
-      { icon: 'fileText', text: 'ATS-friendly resume builder with live preview and PDF export.' },
-      { icon: 'users', text: 'Public Space community with fair posting limits for students.' },
-      { icon: 'shield', text: 'Server-enforced OTP checks, sessions, and verified billing.' }
-    ].map((p) => `<li>${IC_ICONS.svg(p.icon, 17)}<span>${IC_UI.escapeHtml(p.text)}</span></li>`).join('');
+    // Icon bullets for the pitch column (re-rendered on language change)
+    function renderAuthPoints() {
+      const points = [
+        { icon: 'briefcase', key: 'auth.point1' },
+        { icon: 'fileText', key: 'auth.point2' },
+        { icon: 'users', key: 'auth.point3' },
+        { icon: 'shield', key: 'auth.point4' }
+      ];
+      document.getElementById('auth-points').innerHTML = points
+        .map((p) => `<li>${IC_ICONS.svg(p.icon, 17)}<span>${IC_UI.escapeHtml(IC_I18N.t(p.key))}</span></li>`)
+        .join('');
+    }
+    renderAuthPoints();
 
-    // Password visibility toggles
+    // Password visibility toggles (eye icon, shows/hides the password)
     function addPasswordToggle(inputId) {
       const input = document.getElementById(inputId);
       if (!input) return;
@@ -152,14 +158,18 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'password-toggle';
-      btn.setAttribute('aria-label', 'Show password');
-      btn.innerHTML = IC_ICONS.svg('lock', 15);
+      const syncBtn = () => {
+        const visible = input.type === 'text';
+        btn.setAttribute('aria-label', IC_I18N.t(visible ? 'auth.hidePassword' : 'auth.showPassword'));
+        btn.title = IC_I18N.t(visible ? 'auth.hidePassword' : 'auth.showPassword');
+        btn.innerHTML = IC_ICONS.svg(visible ? 'eyeOff' : 'eye', 17);
+      };
+      syncBtn();
       btn.addEventListener('click', () => {
-        const show = input.type === 'password';
-        input.type = show ? 'text' : 'password';
-        btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
-        btn.innerHTML = IC_ICONS.svg(show ? 'check' : 'lock', 15);
+        input.type = input.type === 'password' ? 'text' : 'password';
+        syncBtn();
       });
+      document.addEventListener('ic:langchange', syncBtn);
       wrap.appendChild(btn);
     }
     ['login-password', 'reg-password'].forEach(addPasswordToggle);
@@ -223,12 +233,12 @@
         if (res && res.otpRequired) {
           pendingChallengeId = res.challengeId;
           document.getElementById('login-otp-group').classList.remove('hidden');
-          document.getElementById('login-submit-btn').textContent = 'Verify OTP & Sign In';
-          showAlert(res.message || 'An OTP has been sent to your email to verify this Chrome login.', 'info');
+          document.getElementById('login-submit-btn').textContent = IC_I18N.t('auth.verifyOtpBtn');
+          showAlert(res.message || IC_I18N.t('auth.otpSentInfo'), 'info');
           return;
         }
         IC_API.setAuth(res);
-        IC_UI.toast('Signed in successfully.', 'success');
+        IC_UI.toast(IC_I18N.t('auth.signedIn'), 'success');
         redirectAfterLogin(res.user);
       } catch (err) {
         if (err.code === 'NETWORK_ERROR') IC_UI.showOfflineBanner(err.message);
@@ -252,10 +262,10 @@
         const res = await IC_API.post('/auth/register', body);
         if (res && res.accessToken) {
           IC_API.setAuth(res);
-          IC_UI.toast('Account created! Please verify your email.', 'success');
+          IC_UI.toast(IC_I18N.t('auth.accountCreatedToast'), 'success');
           redirectAfterLogin(res.user);
         } else {
-          showAlert('Account created. Check your email for the verification link before signing in.', 'success');
+          showAlert(IC_I18N.t('auth.accountCreated'), 'success');
           switchTab('login');
         }
       } catch (err) {
@@ -270,7 +280,7 @@
       document.getElementById('reset-identifier').value = identifier;
       try {
         await IC_API.post('/auth/recovery/request', { identifier });
-        showAlert('If an eligible account exists, a recovery OTP has been dispatched. Limit: 1 request per 24 hours.', 'info');
+        showAlert(IC_I18N.t('auth.recoverySent'), 'info');
       } catch (err) {
         showAlert(err.message, 'danger');
       }
@@ -283,12 +293,15 @@
           identifier: document.getElementById('reset-identifier').value.trim(),
           otp: document.getElementById('reset-otp').value.trim()
         });
-        showAlert('If the OTP was valid, a temporary password has been sent to your registered email. Sign in with it and change it immediately.', 'success');
+        showAlert(IC_I18N.t('auth.tempPasswordSent'), 'success');
         switchTab('login');
       } catch (err) {
         showAlert(err.message, 'danger');
       }
     });
+
+    // Re-render dynamic pieces when the language changes via the header switcher
+    document.addEventListener('ic:langchange', renderAuthPoints);
   </script>
 </body>
 </html>
