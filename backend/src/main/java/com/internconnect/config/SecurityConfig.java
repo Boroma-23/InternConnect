@@ -79,7 +79,7 @@ public class SecurityConfig {
         CorsConfiguration cfg = new CorsConfiguration();
         cfg.setAllowedOrigins(props.getCors().originList());
         cfg.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        cfg.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Razorpay-Signature", "X-Razorpay-Event-Id"));
+        cfg.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Device-Fingerprint", "X-Razorpay-Signature", "X-Razorpay-Event-Id"));
         cfg.setAllowCredentials(true);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", cfg);
