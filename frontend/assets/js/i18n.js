@@ -309,6 +309,7 @@ window.IC_I18N = (function () {
     localStorage.setItem('ic_lang', code);
     document.documentElement.lang = code;
     applyTranslations();
+    window.dispatchEvent(new Event('ic:languagechange'));
   }
 
   function t(key) {
