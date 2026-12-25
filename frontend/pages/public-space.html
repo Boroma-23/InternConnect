@@ -200,7 +200,7 @@
                 <button type="button" class="btn btn-ghost btn-sm" data-report-post="${p.id}" title="Report post">${IC_ICONS.svg('flag', 14)}</button>
               </span>
             </div>
-            <p style="white-space:pre-line">${IC_UI.escapeHtml(p.content)}</p>
+            <p class="post-content" style="white-space:pre-line">${renderPostContent(p.content)}</p>
             ${(p.media && p.media.length) ? `<div class="post-media-grid">${p.media.map((m) => m.mediaType === 'VIDEO' ? `<video controls src="${IC_UI.escapeHtml(m.url)}"></video>` : `<img src="${IC_UI.escapeHtml(m.url)}" alt="Post attachment" />`).join('')}</div>` : ''}
             <div class="flex items-center gap-3 pt-2" style="border-top:1px solid var(--ic-border)">
               <button type="button" class="btn btn-ghost btn-sm" data-like="${p.id}">${IC_ICONS.svg('heart', 14)} ${p.likeCount ?? 0} ${p.likedByMe ? 'Liked' : 'Like'}</button>
@@ -212,6 +212,16 @@
           </article>
         `).join('');
 
+        el.querySelectorAll('[data-hashtag-link]').forEach((link) => link.addEventListener('click', (event) => {
+          event.preventDefault();
+          const tag = link.dataset.hashtagLink;
+          activeHashtag = tag;
+          feedPage = 0;
+          document.getElementById('hashtag-search-q').value = tag;
+          document.getElementById('hashtag-clear').hidden = false;
+          document.getElementById('hashtag-status').textContent = 'Posts tagged #' + tag;
+          loadFeed();
+        }));
         el.querySelectorAll('[data-like]').forEach((b) => b.addEventListener('click', async () => {
           try { await IC_API.post(`/public-space/posts/${b.dataset.like}/like`, {}); loadFeed(); }
           catch (err) { IC_UI.toast(err.message, 'error'); }
@@ -279,6 +289,12 @@
         if (err.code === 'NETWORK_ERROR') IC_UI.showOfflineBanner(err.message);
         el.innerHTML = `<div class="state-box"><p>${IC_UI.escapeHtml(err.message)}</p></div>`;
       }
+    }
+
+    // Escape first, then linkify only validated hashtag tokens. Post text is never treated as raw HTML.
+    function renderPostContent(content) {
+      return IC_UI.escapeHtml(content || '').replace(/(^|\\s)#([A-Za-z0-9_]{1,50})\\b/g,
+        (match, prefix, tag) => prefix + '<a href="?hashtag=' + encodeURIComponent(tag) + '" data-hashtag-link="' + tag + '">#' + tag + '</a>');
     }
 
     function renderFeedPagination(page) {
