@@ -254,6 +254,7 @@ public class PublicSpaceController {
         c.setParentCommentId(req.parentCommentId());
         c.setContent(req.content().trim());
         c = commentRepo.save(c);
+        notifyMentionedStudents(post, req.content());
         if (!post.getAuthorId().equals(p.userId())) {
             notifications.notify(post.getAuthorId(), "SOCIAL", "New Comment", "Someone commented on your Public Space post.");
         }
