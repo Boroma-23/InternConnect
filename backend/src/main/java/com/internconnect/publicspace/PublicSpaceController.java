@@ -75,8 +75,7 @@ public class PublicSpaceController {
         if (p == null) {
             pg = postRepo.findPublicByHashtag(normalized, pr);
         } else if (p.role() == User.Role.ADMIN) {
-            pg = postRepo.findVisibleByHashtag(normalized, postRepo.findAll().stream()
-                    .map(Post::getAuthorId).collect(java.util.stream.Collectors.toSet()), pr);
+            pg = postRepo.findAllByHashtag(normalized, pr);
         } else {
             Set<Long> visibleAuthorIds = connectedSet(viewerId);
             visibleAuthorIds.add(viewerId);
