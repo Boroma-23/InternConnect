@@ -5,6 +5,12 @@ window.IC_API = (function () {
   const REFRESH_KEY = 'ic_refresh_token';
   const USER_KEY = 'ic_user';
   let backendReachable = null;
+  const DEVICE_KEY = 'ic_device_fingerprint';
+  function getDeviceFingerprint() {
+    let value = localStorage.getItem(DEVICE_KEY);
+    if (!value) { value = window.crypto?.randomUUID ? window.crypto.randomUUID() + window.crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2); localStorage.setItem(DEVICE_KEY, value); }
+    return value;
+  }
 
   function getAccessToken() {
     return sessionStorage.getItem(TOKEN_KEY) || '';
@@ -65,6 +71,7 @@ window.IC_API = (function () {
 
   async function request(path, options = {}, retryOn401 = true) {
     const headers = Object.assign({}, options.headers || {});
+    headers['X-Device-Fingerprint'] = getDeviceFingerprint();
     const isFormData = options.body instanceof FormData;
     if (!isFormData && options.body && !headers['Content-Type']) {
       headers['Content-Type'] = 'application/json';
@@ -155,6 +162,7 @@ window.IC_API = (function () {
     clearAuth,
     getUser,
     getAccessToken,
+    getDeviceFingerprint,
     isAuthenticated: () => !!getAccessToken() && !!getUser(),
     isBackendReachable: () => backendReachable
   };
