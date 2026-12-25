@@ -7,9 +7,18 @@ window.IC_API = (function () {
   let backendReachable = null;
   const DEVICE_KEY = 'ic_device_fingerprint';
   function getDeviceFingerprint() {
-    let value = localStorage.getItem(DEVICE_KEY);
-    if (!value) { value = window.crypto?.randomUUID ? window.crypto.randomUUID() + window.crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2); localStorage.setItem(DEVICE_KEY, value); }
-    return value;
+    try {
+      let value = localStorage.getItem(DEVICE_KEY);
+      if (!value && window.crypto?.getRandomValues) {
+        const bytes = new Uint8Array(24);
+        window.crypto.getRandomValues(bytes);
+        value = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+        localStorage.setItem(DEVICE_KEY, value);
+      }
+      return value || '';
+    } catch (_) {
+      return '';
+    }
   }
 
   function getAccessToken() {
@@ -71,7 +80,8 @@ window.IC_API = (function () {
 
   async function request(path, options = {}, retryOn401 = true) {
     const headers = Object.assign({}, options.headers || {});
-    headers['X-Device-Fingerprint'] = getDeviceFingerprint();
+    const deviceFingerprint = getDeviceFingerprint();
+    if (deviceFingerprint) headers['X-Device-Fingerprint'] = deviceFingerprint;
     const isFormData = options.body instanceof FormData;
     if (!isFormData && options.body && !headers['Content-Type']) {
       headers['Content-Type'] = 'application/json';

@@ -79,12 +79,18 @@ public class ConnectionController {
     @Transactional
     public ApiResponse<ConnectionRequest> send(@AuthenticationPrincipal AuthPrincipal p, @Valid @RequestBody SendReq req) {
         if (req.receiverId().equals(p.userId())) throw ApiException.badRequest("Cannot connect with yourself.");
-        if (!userRepo.existsById(req.receiverId())) throw ApiException.notFound("Student not found.");
+        User sender = userRepo.findById(p.userId()).orElseThrow(() -> ApiException.unauthorized("Account unavailable."));
+        User receiver = userRepo.findById(req.receiverId()).orElseThrow(() -> ApiException.notFound("Student not found."));
+        if (sender.getRole() != User.Role.STUDENT || receiver.getRole() != User.Role.STUDENT) {
+            throw ApiException.badRequest("Public Space connections are available between student accounts only.");
+        }
         long a = Math.min(p.userId(), req.receiverId()), b = Math.max(p.userId(), req.receiverId());
         if (connRepo.findByUserAIdAndUserBId(a, b).isPresent()) throw ApiException.conflict("Already connected.");
-        if (reqRepo.findBySenderIdAndReceiverId(p.userId(), req.receiverId()).isPresent()) {
-            throw ApiException.conflict("Connection request already sent.");
-        }
+        boolean pendingEitherDirection = reqRepo.findBySenderIdAndReceiverId(p.userId(), req.receiverId())
+                .filter(r -> "PENDING".equals(r.getStatus())).isPresent()
+                || reqRepo.findBySenderIdAndReceiverId(req.receiverId(), p.userId())
+                .filter(r -> "PENDING".equals(r.getStatus())).isPresent();
+        if (pendingEitherDirection) throw ApiException.conflict("A connection request is already pending between these students.");
         ConnectionRequest cr = new ConnectionRequest();
         cr.setSenderId(p.userId());
         cr.setReceiverId(req.receiverId());
@@ -98,6 +104,7 @@ public class ConnectionController {
     public ApiResponse<Void> accept(@AuthenticationPrincipal AuthPrincipal p, @PathVariable Long id) {
         ConnectionRequest cr = reqRepo.findById(id).orElseThrow(() -> ApiException.notFound("Request not found."));
         if (!cr.getReceiverId().equals(p.userId())) throw ApiException.forbidden("Access denied.");
+        if (!"PENDING".equals(cr.getStatus())) throw ApiException.conflict("This connection request has already been handled.");
         cr.setStatus("ACCEPTED");
         cr.setRespondedAt(Instant.now());
         reqRepo.save(cr);
@@ -117,6 +124,7 @@ public class ConnectionController {
     public ApiResponse<Void> reject(@AuthenticationPrincipal AuthPrincipal p, @PathVariable Long id) {
         ConnectionRequest cr = reqRepo.findById(id).orElseThrow(() -> ApiException.notFound("Request not found."));
         if (!cr.getReceiverId().equals(p.userId())) throw ApiException.forbidden("Access denied.");
+        if (!"PENDING".equals(cr.getStatus())) throw ApiException.conflict("This connection request has already been handled.");
         cr.setStatus("REJECTED");
         cr.setRespondedAt(Instant.now());
         reqRepo.save(cr);
