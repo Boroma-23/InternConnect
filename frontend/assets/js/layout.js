@@ -107,7 +107,7 @@ window.IC_UI = (function () {
   function showFrenchOtpModal(selectEl, prevLang) {
     if (!IC_API.isAuthenticated()) {
       selectEl.value = prevLang;
-      toast('Please sign in first to verify email OTP and switch to French.', 'warning');
+      toast(IC_I18N.t('lang.frenchSignIn'), 'warning');
       return;
     }
     const modal = openModal({
@@ -116,11 +116,11 @@ window.IC_UI = (function () {
         <p class="text-sm text-secondary mb-3">${escapeHtml(IC_I18N.t('msg.frenchOtpDesc'))}</p>
         <div id="fr-otp-msg"></div>
         <div class="flex gap-2 mb-3">
-          <button type="button" class="btn btn-outline btn-sm" id="fr-send-otp-btn">Send Email OTP</button>
+          <button type="button" class="btn btn-outline btn-sm" id="fr-send-otp-btn">${escapeHtml(IC_I18N.t('lang.frenchSend'))}</button>
         </div>
         <div class="form-group">
-          <label class="form-label" for="fr-otp-input">6-digit OTP</label>
-          <input id="fr-otp-input" class="form-control" maxlength="6" placeholder="Enter OTP code" autocomplete="one-time-code" />
+          <label class="form-label" for="fr-otp-input">${escapeHtml(IC_I18N.t('lang.frenchCodeLabel'))}</label>
+          <input id="fr-otp-input" class="form-control" maxlength="6" placeholder="${escapeHtml(IC_I18N.t('lang.frenchCodePlaceholder'))}" autocomplete="one-time-code" />
         </div>
       `,
       footerHtml: `
@@ -136,7 +136,7 @@ window.IC_UI = (function () {
     modal.el.querySelector('#fr-send-otp-btn').addEventListener('click', async () => {
       try {
         await IC_API.post('/language/french/request-otp', {});
-        msg.innerHTML = `<div class="alert alert-success mb-3">OTP sent to your registered email address.</div>`;
+        msg.innerHTML = `<div class="alert alert-success mb-3">${escapeHtml(IC_I18N.t('lang.frenchOtpSent'))}</div>`;
       } catch (err) {
         msg.innerHTML = `<div class="alert alert-danger mb-3">${escapeHtml(err.message)}</div>`;
       }
@@ -144,14 +144,14 @@ window.IC_UI = (function () {
     modal.el.querySelector('#fr-otp-verify').addEventListener('click', async () => {
       const code = modal.el.querySelector('#fr-otp-input').value.trim();
       if (!/^\d{6}$/.test(code)) {
-        msg.innerHTML = `<div class="alert alert-warning mb-3">Enter a valid 6-digit OTP.</div>`;
+        msg.innerHTML = `<div class="alert alert-warning mb-3">${escapeHtml(IC_I18N.t('lang.frenchInvalidOtp'))}</div>`;
         return;
       }
       try {
         await IC_API.post('/language/french/verify-otp', { otp: code });
         IC_I18N.setLang('fr');
         selectEl.value = 'fr';
-        toast('Language switched to French.', 'success');
+        toast(IC_I18N.t('lang.frenchSwitched'), 'success');
         modal.close();
       } catch (err) {
         msg.innerHTML = `<div class="alert alert-danger mb-3">${escapeHtml(err.message)}</div>`;
