@@ -6,6 +6,8 @@ import com.internconnect.common.ApiException;
 import com.internconnect.common.CryptoUtil;
 import com.internconnect.config.AppProperties;
 import org.springframework.http.HttpStatus;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.net.URI;
@@ -18,6 +20,7 @@ import java.util.Map;
 
 @Service
 public class RazorpayClientService {
+    private static final Logger log = LoggerFactory.getLogger(RazorpayClientService.class);
     private final AppProperties props;
     private final ObjectMapper mapper;
     private final HttpClient http = HttpClient.newHttpClient();
@@ -62,15 +65,51 @@ public class RazorpayClientService {
                     .build();
             HttpResponse<String> resp = http.send(req, HttpResponse.BodyHandlers.ofString());
             if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
-                throw new ApiException(HttpStatus.BAD_GATEWAY, "RAZORPAY_ERROR", "Razorpay order creation failed.");
+                String providerCode = "unknown";
+                String providerDescription = "";
+                try {
+                    JsonNode error = mapper.readTree(resp.body()).path("error");
+                    providerCode = error.path("code").asText("unknown");
+                    providerDescription = error.path("description").asText("");
+                } catch (Exception ignored) {
+                    // Never log or return an unparseable provider response body.
+                }
+                log.warn("Razorpay order request rejected: httpStatus={}, providerCode={}, description={}",
+                        resp.statusCode(), safeLogValue(providerCode), safeLogValue(providerDescription));
+                String message;
+                if (resp.statusCode() == 401 || resp.statusCode() == 403) {
+                    message = "Razorpay rejected the configured credentials. Check that the Test Mode Key ID and Key Secret are a matching pair.";
+                } else if (resp.statusCode() == 400) {
+                    message = "Razorpay rejected the order details. Check the provider error in the server logs.";
+                } else {
+                    message = "Razorpay could not create the order (provider HTTP " + resp.statusCode() + "). Please try again.";
+                }
+                throw new ApiException(HttpStatus.BAD_GATEWAY, "RAZORPAY_ERROR", message);
             }
             JsonNode node = mapper.readTree(resp.body());
-            return node.get("id").asText();
+            if (node.path("id").asText("").isBlank()) {
+                log.error("Razorpay order response did not contain an order id");
+                throw new ApiException(HttpStatus.BAD_GATEWAY, "RAZORPAY_INVALID_RESPONSE",
+                        "Razorpay returned an invalid order response. Please try again.");
+            }
+            return node.path("id").asText();
         } catch (ApiException e) {
             throw e;
+        } catch (java.net.http.HttpTimeoutException e) {
+            log.warn("Razorpay order request timed out");
+            throw new ApiException(HttpStatus.GATEWAY_TIMEOUT, "RAZORPAY_TIMEOUT",
+                    "Razorpay did not respond in time. Please try again.");
         } catch (Exception e) {
-            throw new ApiException(HttpStatus.BAD_GATEWAY, "RAZORPAY_ERROR", "Unable to reach Razorpay API.");
+            log.error("Unable to reach Razorpay API: {}", e.getClass().getSimpleName());
+            throw new ApiException(HttpStatus.BAD_GATEWAY, "RAZORPAY_CONNECTION_ERROR",
+                    "InternConnect could not connect to Razorpay. Please try again shortly.");
         }
+    }
+
+    private String safeLogValue(String value) {
+        if (value == null || value.isBlank()) return "";
+        String singleLine = value.replace('\r', ' ').replace('\n', ' ').replace('\t', ' ');
+        return singleLine.substring(0, Math.min(singleLine.length(), 240));
     }
 
     public boolean verifyPaymentSignature(String orderId, String paymentId, String signature) {
