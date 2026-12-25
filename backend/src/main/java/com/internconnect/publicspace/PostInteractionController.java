@@ -74,7 +74,7 @@ public class PostInteractionController {
                            WHERE (c.user_a_id = ? AND c.user_b_id = p.author_id)
                               OR (c.user_b_id = ? AND c.user_a_id = p.author_id)
                        ))
-                """, Integer.class, postId, viewerId, role, viewerId, viewerId, viewerId);
+                """, Integer.class, postId, viewerId, role, viewerId, viewerId);
         if (count == null || count == 0) throw ApiException.notFound("Post not found.");
     }
 }
