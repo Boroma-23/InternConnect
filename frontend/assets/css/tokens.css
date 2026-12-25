@@ -1,69 +1,46 @@
-/* InternConnect Design Tokens — Internshala-inspired clean marketplace palette */
-:root {
-  /* Brand & Accent */
-  --ic-primary: #008bdc;
-  --ic-primary-hover: #0073b6;
-  --ic-primary-active: #005f96;
-  --ic-primary-soft: #ebf6fc;
-  --ic-primary-border: #b8e0f5;
-
-  /* Neutrals */
-  --ic-bg: #f8f9fa;
-  --ic-surface: #ffffff;
-  --ic-surface-muted: #f3f4f6;
-  --ic-border: #e5e7eb;
-  --ic-border-strong: #d1d5db;
-  --ic-text: #2d3136;
-  --ic-text-secondary: #4b5563;
-  --ic-text-muted: #6b7280;
-  --ic-text-subtle: #8a929e;
-
-  /* Semantic Status */
-  --ic-success: #12805c;
-  --ic-success-bg: #e8f5f0;
-  --ic-success-border: #b7e1d1;
-  --ic-warning: #b45309;
-  --ic-warning-bg: #fef3c7;
-  --ic-warning-border: #fcd34d;
-  --ic-danger: #c53030;
-  --ic-danger-bg: #fee2e2;
-  --ic-danger-border: #fca5a5;
-  --ic-info: #0369a1;
-  --ic-info-bg: #e0f2fe;
-
-  /* Typography */
-  --ic-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
-  --ic-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-
-  /* Type Scale */
-  --ic-text-xs: 0.75rem;     /* 12px */
-  --ic-text-sm: 0.8125rem;   /* 13px */
-  --ic-text-base: 0.875rem;  /* 14px */
-  --ic-text-md: 1rem;        /* 16px */
-  --ic-text-lg: 1.125rem;    /* 18px */
-  --ic-text-xl: 1.375rem;    /* 22px */
-  --ic-text-2xl: 1.75rem;    /* 28px */
-  --ic-text-3xl: 2.125rem;   /* 34px */
-
-  /* Spacing */
-  --ic-container: 1160px;
-  --ic-nav-height: 64px;
-  --ic-radius-xs: 4px;
-  --ic-radius-sm: 6px;
-  --ic-radius: 8px;
-  --ic-radius-lg: 12px;
-  --ic-radius-pill: 999px;
-
-  /* Elevation (subtle, marketplace style) */
-  --ic-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --ic-shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.06);
-  --ic-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
-  --ic-shadow-focus: 0 0 0 3px rgba(0, 139, 220, 0.2);
-
-  /* Z-index layers */
-  --ic-z-header: 100;
-  --ic-z-dropdown: 150;
-  --ic-z-drawer: 200;
-  --ic-z-modal: 300;
-  --ic-z-toast: 400;
+/* InternConnect design tokens: Subframe theme integration.
+   Theme is set by assets/js/theme.js and persisted in localStorage (ic_theme). */
+:root,
+html[data-theme='light'] {
+  color-scheme: light;
+  --ic-primary:#0b6bd0; --ic-primary-hover:#0956a8; --ic-primary-active:#0c4785;
+  --ic-primary-soft:#eef6ff; --ic-primary-border:#b5d7ff;
+  --ic-bg:#ffffff; --ic-surface:#ffffff; --ic-surface-muted:#f7f8fa; --ic-surface-raised:#ffffff;
+  --ic-border:#e3e6eb; --ic-border-strong:#cdd2da; --ic-text:#15181d; --ic-text-secondary:#4d5562;
+  --ic-text-muted:#4d5562; --ic-text-subtle:#6b7380;
+  --ic-success:#0f7a4f; --ic-success-bg:#ecfdf3; --ic-success-border:#a6e9c4; --ic-success-text:#0a5e3c;
+  --ic-warning:#b25e09; --ic-warning-bg:#fff8eb; --ic-warning-border:#fcd99b; --ic-warning-text:#8a4508;
+  --ic-danger:#c42b2b; --ic-danger-bg:#fef2f2; --ic-danger-border:#fbc4c4; --ic-danger-text:#9b1c1c;
+  --ic-info:#0b6bd0; --ic-info-bg:#eef6ff; --ic-info-text:#0956a8;
+  --ic-font:'Geist',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  --ic-font-mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+  --ic-text-xs:.75rem; --ic-text-sm:.8125rem; --ic-text-base:.9375rem; --ic-text-md:1rem;
+  --ic-text-lg:1.125rem; --ic-text-xl:1.75rem; --ic-text-2xl:2.5rem; --ic-text-3xl:3.75rem;
+  --ic-container:1200px; --ic-nav-height:64px;
+  --ic-radius-xs:4px; --ic-radius-sm:4px; --ic-radius:6px; --ic-radius-lg:10px; --ic-radius-pill:999px;
+  --ic-shadow-xs:0 1px 2px rgba(15,23,42,.05); --ic-shadow-sm:0 1px 2px rgba(15,23,42,.05);
+  --ic-shadow-md:0 1px 2px rgba(15,23,42,.04),0 8px 24px -6px rgba(15,23,42,.12);
+  --ic-shadow-lg:0 16px 40px -8px rgba(15,23,42,.2); --ic-shadow-focus:0 0 0 3px rgba(11,107,208,.25);
+  --ic-skeleton-a:#eef0f3; --ic-skeleton-b:#f7f8fa; --ic-toast-bg:#1f2937; --ic-toast-text:#f9fafb;
+  --ic-footer-bg:#f7f8fa; --ic-footer-border:#e3e6eb; --ic-footer-text:#15181d; --ic-footer-muted:#4d5562;
+  --ic-header-bg:rgba(255,255,255,.92); --ic-backdrop:rgba(15,23,42,.45);
+  --ic-z-header:100; --ic-z-dropdown:150; --ic-z-drawer:200; --ic-z-modal:300; --ic-z-toast:400;
+}
+html[data-theme='dark'] {
+  color-scheme:dark;
+  --ic-primary:#2a74d8; --ic-primary-hover:#3c86e4; --ic-primary-active:#2468c0;
+  --ic-primary-soft:#0d1d33; --ic-primary-border:#13386a;
+  --ic-bg:#0c0e11; --ic-surface:#0c0e11; --ic-surface-muted:#121418; --ic-surface-raised:#1a1d22;
+  --ic-border:#252930; --ic-border-strong:#343943; --ic-text:#f0f2f4; --ic-text-secondary:#a3aab5;
+  --ic-text-muted:#a3aab5; --ic-text-subtle:#7d8592;
+  --ic-success:#2fbf80; --ic-success-bg:#0b2219; --ic-success-border:#14523a; --ic-success-text:#6ee0aa;
+  --ic-warning:#f0a43a; --ic-warning-bg:#2a1d08; --ic-warning-border:#5c3f0f; --ic-warning-text:#fbc56e;
+  --ic-danger:#f06b6b; --ic-danger-bg:#2c1213; --ic-danger-border:#5e2224; --ic-danger-text:#f8a3a3;
+  --ic-info:#6aa8f0; --ic-info-bg:#0d1d33; --ic-info-text:#a9cff8;
+  --ic-shadow-xs:0 1px 2px rgba(0,0,0,.3); --ic-shadow-sm:0 1px 2px rgba(0,0,0,.35);
+  --ic-shadow-md:0 8px 24px -6px rgba(0,0,0,.6); --ic-shadow-lg:0 16px 40px -8px rgba(0,0,0,.7);
+  --ic-shadow-focus:0 0 0 3px rgba(42,116,216,.35);
+  --ic-skeleton-a:#1e242d; --ic-skeleton-b:#272e39; --ic-toast-bg:#272e39; --ic-toast-text:#f0f2f4;
+  --ic-footer-bg:#121418; --ic-footer-border:#252930; --ic-footer-text:#f0f2f4; --ic-footer-muted:#a3aab5;
+  --ic-header-bg:rgba(12,14,17,.9); --ic-backdrop:rgba(0,0,0,.6);
 }
