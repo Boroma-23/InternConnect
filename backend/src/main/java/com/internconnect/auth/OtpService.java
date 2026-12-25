@@ -8,6 +8,7 @@ import com.internconnect.email.EmailTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
@@ -33,57 +34,63 @@ public class OtpService {
     private final OtpVerificationRepository repo;
     private final EmailService emailService;
     private final AppProperties props;
+    private final TransactionTemplate transactionTemplate;
 
-    public OtpService(OtpVerificationRepository repo, EmailService emailService, AppProperties props) {
+    public OtpService(OtpVerificationRepository repo, EmailService emailService, AppProperties props,
+                      org.springframework.transaction.PlatformTransactionManager transactionManager) {
         this.repo = repo;
         this.emailService = emailService;
         this.props = props;
+        this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
-    @Transactional
+    /**
+     * Persist the OTP in a short database transaction, then deliver it after the
+     * transaction has committed. Network calls must never hold a pooled DB connection.
+     */
     public OtpVerification issueOtp(Long userId, String target, String purpose, boolean enforceDailyCooldown, String emailSubject) {
         if (!PURPOSES.contains(purpose)) throw new IllegalArgumentException("Unknown OTP purpose: " + purpose);
         AppProperties.Security cfg = props.getSecurity();
         String normalized = normalize(target);
         Instant now = Instant.now();
-
-        if (enforceDailyCooldown) {
-            Instant windowStart = now.minus(cfg.getRecoveryCooldownHours(), ChronoUnit.HOURS);
-            if (repo.countByTargetAndPurposeAndCreatedAtAfter(normalized, purpose, windowStart) > 0) {
-                throw ApiException.tooManyRequests("Only 1 recovery request is allowed per "
-                        + cfg.getRecoveryCooldownHours() + " hours.");
-            }
-        } else {
-            repo.findTopByTargetAndPurposeOrderByCreatedAtDesc(normalized, purpose).ifPresent(prev -> {
-                long elapsed = Duration.between(prev.getCreatedAt(), now).getSeconds();
-                int cooldown = cfg.getOtpResendCooldownSeconds();
-                if (elapsed < cooldown) {
-                    throw ApiException.tooManyRequests("Please wait " + (cooldown - elapsed) + " seconds before requesting another OTP.");
-                }
-            });
-        }
-
-        Instant hourAgo = now.minus(1, ChronoUnit.HOURS);
-        if (repo.countByTargetAndPurposeAndCreatedAtAfter(normalized, purpose, hourAgo) >= cfg.getOtpMaxPerHour()) {
-            throw ApiException.tooManyRequests("Too many verification codes requested. Please try again later.");
-        }
-        if (userId != null && repo.countByUserIdAndCreatedAtAfter(userId, hourAgo) >= cfg.getOtpMaxPerHourPerAccount()) {
-            throw ApiException.tooManyRequests("Too many verification codes requested for this account. Please try again later.");
-        }
-
-        // Only the newest code for a target+purpose may be used.
-        repo.invalidateActive(normalized, purpose, now);
-
         String code = generateCode(cfg.getOtpLength());
-        OtpVerification ov = new OtpVerification();
-        ov.setUserId(userId);
-        ov.setTarget(normalized);
-        ov.setPurpose(purpose);
-        ov.setCodeHash(hashCode(ov.getTarget(), purpose, code));
-        ov.setChallengeId(CryptoUtil.generateSecureToken(24));
-        ov.setMaxAttempts(cfg.getOtpMaxAttempts());
-        ov.setExpiresAt(now.plus(cfg.getOtpTtlMinutes(), ChronoUnit.MINUTES));
-        OtpVerification saved = repo.save(ov);
+
+        OtpVerification saved = transactionTemplate.execute(status -> {
+            if (enforceDailyCooldown) {
+                Instant windowStart = now.minus(cfg.getRecoveryCooldownHours(), ChronoUnit.HOURS);
+                if (repo.countByTargetAndPurposeAndCreatedAtAfter(normalized, purpose, windowStart) > 0) {
+                    throw ApiException.tooManyRequests("Only 1 recovery request is allowed per "
+                            + cfg.getRecoveryCooldownHours() + " hours.");
+                }
+            } else {
+                repo.findTopByTargetAndPurposeOrderByCreatedAtDesc(normalized, purpose).ifPresent(prev -> {
+                    long elapsed = Duration.between(prev.getCreatedAt(), now).getSeconds();
+                    int cooldown = cfg.getOtpResendCooldownSeconds();
+                    if (elapsed < cooldown) {
+                        throw ApiException.tooManyRequests("Please wait " + (cooldown - elapsed) + " seconds before requesting another OTP.");
+                    }
+                });
+            }
+
+            Instant hourAgo = now.minus(1, ChronoUnit.HOURS);
+            if (repo.countByTargetAndPurposeAndCreatedAtAfter(normalized, purpose, hourAgo) >= cfg.getOtpMaxPerHour()) {
+                throw ApiException.tooManyRequests("Too many verification codes requested. Please try again later.");
+            }
+            if (userId != null && repo.countByUserIdAndCreatedAtAfter(userId, hourAgo) >= cfg.getOtpMaxPerHourPerAccount()) {
+                throw ApiException.tooManyRequests("Too many verification codes requested for this account. Please try again later.");
+            }
+
+            repo.invalidateActive(normalized, purpose, now);
+            OtpVerification ov = new OtpVerification();
+            ov.setUserId(userId);
+            ov.setTarget(normalized);
+            ov.setPurpose(purpose);
+            ov.setCodeHash(hashCode(ov.getTarget(), purpose, code));
+            ov.setChallengeId(CryptoUtil.generateSecureToken(24));
+            ov.setMaxAttempts(cfg.getOtpMaxAttempts());
+            ov.setExpiresAt(now.plus(cfg.getOtpTtlMinutes(), ChronoUnit.MINUTES));
+            return repo.save(ov);
+        });
 
         if (normalized.contains("@")) {
             EmailTemplate template = purpose.startsWith("PASSWORD_") ? EmailTemplate.PASSWORD_RECOVERY
@@ -93,7 +100,8 @@ public class OtpService {
                     "ttlMinutes", String.valueOf(cfg.getOtpTtlMinutes()),
                     "purpose", humanPurpose(purpose)));
             if (!result.delivered() && !(result.skipped() && props.getMail().isAllowUnsentOtp())) {
-                // Rolls back the OTP row so the user is not locked out by a cooldown for a code they never got.
+                // Invalidate the undelivered OTP in a separate short transaction so it cannot lock out retries.
+                transactionTemplate.executeWithoutResult(status -> repo.invalidateActive(normalized, purpose, Instant.now()));
                 throw new ApiException(HttpStatus.BAD_GATEWAY, "EMAIL_DELIVERY_FAILED",
                         "We could not send the verification email. Please try again shortly.");
             }

@@ -153,7 +153,6 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    @Transactional
     public ApiResponse<Map<String, Object>> login(@Valid @RequestBody LoginReq req, HttpServletRequest http) {
         String email = req.email().trim().toLowerCase();
         String ua = http.getHeader("User-Agent") == null ? "" : http.getHeader("User-Agent");
