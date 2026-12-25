@@ -4,8 +4,6 @@ import com.internconnect.config.AppProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Map;
 
@@ -25,8 +23,6 @@ public class EmailService {
 
     public record DeliveryResult(boolean delivered, boolean skipped, String provider, String messageId, String error) {}
 
-    // REQUIRES_NEW so the delivery record survives even when the caller rolls back after a failure.
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public DeliveryResult send(EmailTemplate template, String to, String subjectOverride, Map<String, String> vars) {
         if (to == null || !to.contains("@")) {
             return new DeliveryResult(false, false, "none", null, "Invalid recipient");
