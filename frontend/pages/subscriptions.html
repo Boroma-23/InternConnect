@@ -73,7 +73,7 @@
             </ul>
             ${p.priceInr > 0
               ? `<button type="button" class="btn ${isCurrent ? 'btn-secondary' : 'btn-primary'} w-full" data-upgrade="${IC_UI.escapeHtml(p.code)}" ${isCurrent ? 'disabled' : ''}>${isCurrent ? IC_I18N.t('plans.active') : `${IC_I18N.t('plans.upgrade')} ${p.name}`}</button>`
-              : `<button type="button" class="btn btn-secondary w-full" disabled>${isCurrent ? 'Active Plan' : IC_I18N.t('plans.included')}</button>`}
+              : `<button type="button" class="btn btn-secondary w-full" disabled>${isCurrent ? IC_I18N.t('plans.active') : IC_I18N.t('plans.included')}</button>`}
           </div>
         `;
       }).join('');
