@@ -59,6 +59,35 @@ public class PublicSpaceController {
     public record PostReq(@NotBlank @Size(max = 5000) String content, String visibility) {}
     public record CommentReq(@NotBlank @Size(max = 2000) String content, Long parentCommentId) {}
 
+    @GetMapping("/hashtags/{tag}/posts")
+    public ApiResponse<PageResponse<Map<String, Object>>> hashtagPosts(
+            @AuthenticationPrincipal AuthPrincipal p,
+            @PathVariable String tag,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        String normalized = tag.startsWith("#") ? tag.substring(1) : tag;
+        if (!normalized.matches("[A-Za-z0-9_]{1,50}")) {
+            throw ApiException.badRequest("Hashtags must contain 1–50 letters, numbers, or underscores.");
+        }
+        PageRequest pr = PageRequest.of(Math.max(0, page), Math.min(50, Math.max(1, size)));
+        Page<Post> pg;
+        Long viewerId = p == null ? null : p.userId();
+        if (p == null) {
+            pg = postRepo.findPublicByHashtag(normalized, pr);
+        } else if (p.role() == User.Role.ADMIN) {
+            pg = postRepo.findVisibleByHashtag(normalized, postRepo.findAll().stream()
+                    .map(Post::getAuthorId).collect(java.util.stream.Collectors.toSet()), pr);
+        } else {
+            Set<Long> visibleAuthorIds = connectedSet(viewerId);
+            visibleAuthorIds.add(viewerId);
+            pg = postRepo.findVisibleByHashtag(normalized, visibleAuthorIds, pr);
+        }
+        List<Map<String, Object>> dtos = pg.getContent().stream()
+                .map(post -> toPostDto(post, viewerId)).toList();
+        return ApiResponse.ok(new PageResponse<>(dtos, pg.getNumber(), pg.getSize(),
+                pg.getTotalElements(), pg.getTotalPages(), pg.isLast()));
+    }
+
     @GetMapping("/quota")
     public ApiResponse<Map<String, Object>> quota(@AuthenticationPrincipal AuthPrincipal p) {
         return ApiResponse.ok(computeQuota(p.userId()));
