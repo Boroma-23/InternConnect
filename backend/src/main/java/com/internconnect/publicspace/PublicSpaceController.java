@@ -59,6 +59,25 @@ public class PublicSpaceController {
     public record PostReq(@NotBlank @Size(max = 5000) String content, String visibility) {}
     public record CommentReq(@NotBlank @Size(max = 2000) String content, Long parentCommentId) {}
 
+    @GetMapping("/mentions")
+    public ApiResponse<List<Map<String, Object>>> mentionCandidates(
+            @AuthenticationPrincipal AuthPrincipal p,
+            @RequestParam(defaultValue = "") String q) {
+        String term = q == null ? "" : q.trim();
+        if (term.length() < 2 || term.length() > 80) {
+            throw ApiException.badRequest("Enter at least 2 and at most 80 characters to search students.");
+        }
+        List<Map<String, Object>> matches = userRepo.searchStudents(p.userId(), term).stream()
+                .limit(10)
+                .map(user -> {
+                    Map<String, Object> item = new LinkedHashMap<>();
+                    item.put("id", user.getId());
+                    item.put("fullName", user.getFullName());
+                    return item;
+                }).toList();
+        return ApiResponse.ok(matches);
+    }
+
     @GetMapping("/hashtags/{tag}/posts")
     public ApiResponse<PageResponse<Map<String, Object>>> hashtagPosts(
             @AuthenticationPrincipal AuthPrincipal p,
