@@ -279,11 +279,19 @@ public class AuthController {
 
         // Non-enumerating response: do not reveal whether account exists
         if (user != null) {
-            otpService.issueOtp(user.getId(), user.getEmail(), "PASSWORD_RECOVERY", true, "InternConnect Password Recovery Code");
-            audit.record(user.getId(), user.getEmail(), "RECOVERY_REQUESTED", "USER", String.valueOf(user.getId()),
-                    http.getRemoteAddr(), "24h cooldown enforced");
+            try {
+                otpService.issueOtp(user.getId(), user.getEmail(), "PASSWORD_RECOVERY", true, "InternConnect Password Recovery Code");
+                audit.record(user.getId(), user.getEmail(), "RECOVERY_REQUESTED", "USER", String.valueOf(user.getId()),
+                        http.getRemoteAddr(), "Recovery OTP issued; 24h cooldown enforced");
+            } catch (ApiException suppressed) {
+                // Keep the response identical for known and unknown accounts. In particular,
+                // a 24-hour cooldown must not become an account-enumeration side channel.
+                audit.record(user.getId(), user.getEmail(), "RECOVERY_REQUEST_SUPPRESSED", "USER",
+                        String.valueOf(user.getId()), http.getRemoteAddr(),
+                        "Recovery request not issued; reason=" + suppressed.getErrorCode());
+            }
         }
-        return ApiResponse.ok("If an eligible account exists, a recovery OTP has been dispatched.", null);
+        return ApiResponse.ok("If an eligible account exists and recovery is available, instructions will be sent to its registered email.", null);
     }
 
     @PostMapping("/recovery/reset")
