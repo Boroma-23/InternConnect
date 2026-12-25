@@ -136,6 +136,14 @@ public class PublicSpaceController {
         return ApiResponse.ok(new PageResponse<>(dtos, pg.getNumber(), pg.getSize(), pg.getTotalElements(), pg.getTotalPages(), pg.isLast()));
     }
 
+    @GetMapping("/posts/{id}")
+    public ApiResponse<Map<String, Object>> getPost(
+            @AuthenticationPrincipal AuthPrincipal p, @PathVariable Long id) {
+        Post post = postRepo.findById(id).orElseThrow(() -> ApiException.notFound("Post not found."));
+        if (!canViewPost(post, p)) throw ApiException.notFound("Post not found.");
+        return ApiResponse.ok(toPostDto(post, p == null ? null : p.userId()));
+    }
+
     @PostMapping(value = "/posts", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Transactional
     public ApiResponse<Map<String, Object>> createJson(@AuthenticationPrincipal AuthPrincipal p, @Valid @RequestBody PostReq req) {
