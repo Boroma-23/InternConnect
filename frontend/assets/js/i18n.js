@@ -99,6 +99,13 @@ window.IC_I18N = (function () {
       'auth.accountCreated': 'Account created. Check your email for the verification link before signing in.',
       'auth.recoverySent': 'If an eligible account exists, a recovery OTP has been dispatched. Limit: 1 request per 24 hours.',
       'auth.tempPasswordSent': 'If the OTP was valid, a temporary password has been sent to your registered email. Sign in with it and change it immediately.'
+      'lang.frenchSend': 'Send email OTP',
+      'lang.frenchCodeLabel': '6-digit OTP',
+      'lang.frenchCodePlaceholder': 'Enter OTP code',
+      'lang.frenchOtpSent': 'OTP sent to your registered email address.',
+      'lang.frenchInvalidOtp': 'Enter a valid 6-digit OTP.',
+      'lang.frenchSwitched': 'Language switched to French.',
+      'lang.frenchSignIn': 'Please sign in first to verify email OTP and switch to French.',
     },
     es: {
       'nav.internships': 'Pasantías',
@@ -196,6 +203,13 @@ window.IC_I18N = (function () {
       'auth.accountCreated': 'Cuenta creada. Revisa tu correo para verificarla antes de iniciar sesión.',
       'auth.recoverySent': 'Si existe una cuenta elegible, se ha enviado un OTP de recuperación. Límite: 1 solicitud cada 24 horas.',
       'auth.tempPasswordSent': 'Si el OTP era válido, se ha enviado una contraseña temporal a tu correo registrado. Inicia sesión con ella y cámbiala de inmediato.'
+      'lang.frenchSend': 'Enviar OTP por correo',
+      'lang.frenchCodeLabel': 'OTP de 6 dígitos',
+      'lang.frenchCodePlaceholder': 'Introduce el código OTP',
+      'lang.frenchOtpSent': 'OTP enviado a tu correo electrónico registrado.',
+      'lang.frenchInvalidOtp': 'Introduce un OTP válido de 6 dígitos.',
+      'lang.frenchSwitched': 'Idioma cambiado a francés.',
+      'lang.frenchSignIn': 'Inicia sesión primero para verificar el OTP por correo y cambiar a francés.',
     },
     hi: {
       'nav.internships': 'इंटर्नशिप',
@@ -293,6 +307,13 @@ window.IC_I18N = (function () {
       'auth.accountCreated': 'खाता बन गया। साइन इन करने से पहले सत्यापन लिंक के लिए अपना ईमेल देखें।',
       'auth.recoverySent': 'यदि पात्र खाता मौजूद है, तो रिकवरी OTP भेज दिया गया है। सीमा: 24 घंटे में 1 अनुरोध।',
       'auth.tempPasswordSent': 'यदि OTP मान्य था, तो अस्थायी पासवर्ड आपके पंजीकृत ईमेल पर भेज दिया गया है। इससे साइन इन करें और तुरंत बदलें।'
+      'lang.frenchSend': 'ईमेल OTP भेजें',
+      'lang.frenchCodeLabel': '6 अंकों का OTP',
+      'lang.frenchCodePlaceholder': 'OTP कोड दर्ज करें',
+      'lang.frenchOtpSent': 'आपके पंजीकृत ईमेल पर OTP भेज दिया गया है।',
+      'lang.frenchInvalidOtp': 'मान्य 6 अंकों का OTP दर्ज करें।',
+      'lang.frenchSwitched': 'भाषा फ़्रेंच में बदल दी गई।',
+      'lang.frenchSignIn': 'ईमेल OTP सत्यापित करके फ़्रेंच में बदलने के लिए पहले साइन इन करें।',
     },
     pt: {
       'nav.internships': 'Estágios',
@@ -390,6 +411,13 @@ window.IC_I18N = (function () {
       'auth.accountCreated': 'Conta criada. Verifique o e-mail com o link de confirmação antes de entrar.',
       'auth.recoverySent': 'Se existir uma conta elegível, um OTP de recuperação foi enviado. Limite: 1 pedido a cada 24 horas.',
       'auth.tempPasswordSent': 'Se o OTP era válido, uma senha temporária foi enviada ao seu e-mail. Entre com ela e altere imediatamente.'
+      'lang.frenchSend': 'Enviar OTP por e-mail',
+      'lang.frenchCodeLabel': 'OTP de 6 dígitos',
+      'lang.frenchCodePlaceholder': 'Digite o código OTP',
+      'lang.frenchOtpSent': 'OTP enviado para seu e-mail cadastrado.',
+      'lang.frenchInvalidOtp': 'Digite um OTP válido de 6 dígitos.',
+      'lang.frenchSwitched': 'Idioma alterado para francês.',
+      'lang.frenchSignIn': 'Entre primeiro para verificar o OTP por e-mail e mudar para francês.',
     },
     zh: {
       'nav.internships': '实习',
@@ -487,6 +515,13 @@ window.IC_I18N = (function () {
       'auth.accountCreated': '账户已创建。请先查收邮箱中的验证链接，再进行登录。',
       'auth.recoverySent': '如存在符合条件的账户，找回 OTP 已发出。限额：每 24 小时 1 次请求。',
       'auth.tempPasswordSent': '如 OTP 有效，临时密码已发送至您的注册邮箱。请用其登录并立即修改。'
+      'lang.frenchSend': '发送邮件 OTP',
+      'lang.frenchCodeLabel': '6 位 OTP',
+      'lang.frenchCodePlaceholder': '输入 OTP 验证码',
+      'lang.frenchOtpSent': 'OTP 已发送至您的注册邮箱。',
+      'lang.frenchInvalidOtp': '请输入有效的 6 位 OTP。',
+      'lang.frenchSwitched': '语言已切换为法语。',
+      'lang.frenchSignIn': '请先登录并验证邮件 OTP，然后切换为法语。',
     },
     fr: {
       'nav.internships': 'Stages',
@@ -584,6 +619,13 @@ window.IC_I18N = (function () {
       'auth.accountCreated': 'Compte créé. Consultez votre e-mail pour le lien de vérification avant de vous connecter.',
       'auth.recoverySent': 'Si un compte éligible existe, un OTP de récupération a été envoyé. Limite : 1 demande par 24 heures.',
       'auth.tempPasswordSent': 'Si l’OTP était valide, un mot de passe temporaire a été envoyé à votre e-mail. Connectez-vous avec et modifiez-le immédiatement.'
+      'lang.frenchSend': 'Envoyer l’OTP par e-mail',
+      'lang.frenchCodeLabel': 'OTP à 6 chiffres',
+      'lang.frenchCodePlaceholder': 'Saisissez le code OTP',
+      'lang.frenchOtpSent': 'OTP envoyé à votre adresse e-mail enregistrée.',
+      'lang.frenchInvalidOtp': 'Saisissez un OTP valide à 6 chiffres.',
+      'lang.frenchSwitched': 'Langue passée au français.',
+      'lang.frenchSignIn': 'Connectez-vous d’abord pour vérifier l’OTP par e-mail et passer au français.',
     }
   };
 
