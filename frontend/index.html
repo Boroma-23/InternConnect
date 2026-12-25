@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>InternConnect — Internships, Fresher Jobs &amp; Student Careers</title>
+  <meta name="description" content="Find verified internships and fresher jobs on InternConnect. Compare stipends, deadlines and work modes, then track every application." />
+  <title>InternConnect — Find internships and fresher jobs</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -12,138 +13,80 @@
   <link rel="stylesheet" href="assets/css/components.css" />
   <link rel="stylesheet" href="assets/css/pages.css" />
 </head>
-<body>
-  <div id="ic-header"></div>
-
-  <main>
-    <!-- Hero / Search Band (compact, Internshala-inspired) -->
-    <section class="hero-band">
-      <div class="container hero-grid">
-        <div>
-          <h1 class="hero-title" data-i18n="hero.title">Launch your career with verified internships &amp; fresher jobs</h1>
-          <p class="hero-sub" data-i18n="hero.subtitle">Discover work-from-home, hybrid, and on-site opportunities directly from hiring teams.</p>
-
-          <form class="search-panel" id="home-search-form">
-            <div class="search-mode-tabs" role="tablist" aria-label="Search type">
-              <button type="button" class="chip active" data-search-type="INTERNSHIP" role="tab" aria-selected="true" data-i18n="search.internships">Internships</button>
-              <button type="button" class="chip" data-search-type="JOB" role="tab" aria-selected="false" data-i18n="search.jobs">Fresher Jobs</button>
-              <a href="pages/internships.html?workMode=REMOTE" class="chip">Work from home</a>
-              <a href="pages/internships.html?employmentType=PART_TIME" class="chip">Part-time</a>
-            </div>
-            <div class="search-row">
-              <div class="search-input-wrap">
-                <span id="icon-search-kw"></span>
-                <label class="sr-only" for="home-keyword">Role, company, or skill</label>
-                <input id="home-keyword" class="form-control" type="text" data-i18n-placeholder="search.keywordPlaceholder" placeholder="Search role, company, or skill (e.g. React, Java)" />
-              </div>
-              <div class="search-input-wrap">
-                <span id="icon-search-loc"></span>
-                <label class="sr-only" for="home-location">Location</label>
-                <input id="home-location" class="form-control" type="text" data-i18n-placeholder="search.locationPlaceholder" placeholder="City or Remote" />
-              </div>
-              <button type="submit" class="btn btn-primary" data-i18n="search.button">Search</button>
-            </div>
-          </form>
-
-          <div class="flex flex-wrap items-center gap-2 mt-3 text-xs text-muted">
-            <span>Popular searches:</span>
-            <a href="pages/internships.html?category=Web%20Development" class="chip">Web Development</a>
-            <a href="pages/internships.html?category=Data%20Science" class="chip">Data Science</a>
-            <a href="pages/internships.html?category=UI%2FUX%20Design" class="chip">UI/UX Design</a>
-            <a href="pages/internships.html?category=Marketing" class="chip">Marketing</a>
-            <a href="pages/internships.html?q=Java" class="chip">Java</a>
+<main class="home-redesign">
+    <section class="home-hero">
+      <div class="container home-hero-inner">
+        <p class="home-kicker">A clearer way to start your career</p>
+        <h1>Find your first internship or<br class="desktop-break" /> fresher job, straight from<br class="desktop-break" /> the hiring team.</h1>
+        <p class="home-hero-copy">Every listing is moderated and shows the stipend, duration and deadline up front. Apply in a few clicks and track every application in one place.</p>
+        <form class="home-search" id="home-search-form">
+          <div class="home-search-tabs" role="tablist" aria-label="Search type">
+            <button type="button" class="home-search-tab active" data-search-type="INTERNSHIP" role="tab" aria-selected="true">Internships</button>
+            <button type="button" class="home-search-tab" data-search-type="JOB" role="tab" aria-selected="false">Fresher jobs</button>
           </div>
-        </div>
-
-        <aside class="hero-summary-card" aria-label="Platform highlights">
-          <h4>Start hiring or applying in minutes</h4>
-          <ul class="hero-summary-list" id="hero-highlights">
-            <li><span class="badge badge-blue">Students</span> Build an ATS-ready resume and track every application status.</li>
-            <li><span class="badge badge-green">Recruiters</span> Post internships, screen applicants, and schedule interviews.</li>
-            <li><span class="badge badge-neutral">Community</span> Connect with peers in Public Space with fair posting limits.</li>
-            <li><span class="badge badge-neutral">Security</span> Server-enforced OTP checks, sessions, and verified Razorpay billing.</li>
-          </ul>
-          <div class="flex flex-wrap gap-2 mt-4">
-            <a href="pages/auth.html?mode=register&role=STUDENT" class="btn btn-primary btn-sm">Student Sign Up</a>
-            <a href="pages/auth.html?mode=register&role=RECRUITER" class="btn btn-outline btn-sm">Recruiter Sign Up</a>
+          <div class="home-search-fields">
+            <label class="home-search-field"><span id="icon-search-kw"></span><span class="sr-only">Role, company or skill</span><input id="home-keyword" type="search" placeholder="Role, company or skill (e.g. React, Java)" /></label>
+            <label class="home-search-field"><span id="icon-search-loc"></span><span class="sr-only">City or remote</span><input id="home-location" type="search" placeholder="City or remote" /></label>
+            <button class="btn btn-primary" type="submit">Search opportunities</button>
           </div>
-        </aside>
+          <div class="home-quick-links"><span>Popular</span><a href="pages/internships.html?workMode=REMOTE">Work from home</a><a href="pages/internships.html?employmentType=PART_TIME">Part-time</a><a href="pages/internships.html?category=Web%20Development">Web Development</a><a href="pages/internships.html?category=Data%20Science">Data Science</a><a href="pages/internships.html?category=UI%2FUX%20Design">UI/UX Design</a><a href="pages/internships.html?category=Marketing">Marketing</a><a href="pages/internships.html?q=Java">Java</a></div>
+        </form>
       </div>
     </section>
 
-    <!-- Popular Categories -->
-    <section class="section-band">
+    <section class="section-band home-category-section">
       <div class="container">
-        <div class="section-header">
-          <div>
-            <h2 data-i18n="section.categories">Popular categories</h2>
-            <p>Browse opportunities across technical, product, business, and creative domains.</p>
-          </div>
-          <a href="pages/internships.html" class="text-sm font-medium" data-i18n="action.viewAll">View all</a>
-        </div>
+        <div class="section-header"><div><h2>Browse by category</h2><p>Technical, product, business and creative roles.</p></div><a href="pages/internships.html">View all</a></div>
         <div class="category-grid" id="home-categories"></div>
       </div>
     </section>
 
-    <!-- Featured Internships (live from API) -->
-    <section class="section-band">
+    <section class="section-band home-opportunities">
       <div class="container">
-        <div class="section-header">
-          <div>
-            <h2 data-i18n="section.featured">Featured internships</h2>
-            <p>Active, approved opportunities loaded live from InternConnect.</p>
-          </div>
-          <a href="pages/internships.html?sort=stipend_desc" class="text-sm font-medium" data-i18n="action.viewAll">View all</a>
+        <div class="section-header home-opportunities-header"><div><h2>Featured opportunities</h2><p>Approved listings that are open right now.</p></div><a href="pages/internships.html">Browse all internships</a></div>
+        <div class="home-opportunity-tabs" role="tablist" aria-label="Opportunity collections">
+          <button type="button" class="home-opportunity-tab active" role="tab" aria-selected="true" aria-controls="home-panel-featured" data-home-list="featured">Featured</button>
+          <button type="button" class="home-opportunity-tab" role="tab" aria-selected="false" aria-controls="home-panel-recent" data-home-list="recent">Recent</button>
+          <button type="button" class="home-opportunity-tab" role="tab" aria-selected="false" aria-controls="home-panel-remote" data-home-list="remote">Remote</button>
+          <button type="button" class="home-opportunity-tab" role="tab" aria-selected="false" aria-controls="home-panel-parttime" data-home-list="parttime">Part-time</button>
         </div>
-        <div class="listing-grid-3" id="featured-list">
-          <div class="card skeleton" style="height:190px"></div>
-          <div class="card skeleton" style="height:190px"></div>
-          <div class="card skeleton" style="height:190px"></div>
+        <div id="home-panel-featured" class="home-opportunity-panel" role="tabpanel"><div class="listing-grid-3" id="featured-list"><div class="card skeleton" style="height:190px"></div><div class="card skeleton" style="height:190px"></div><div class="card skeleton" style="height:190px"></div></div></div>
+        <div id="home-panel-recent" class="home-opportunity-panel" role="tabpanel" hidden><div class="listing-grid-3" id="recent-list"></div></div>
+        <div id="home-panel-remote" class="home-opportunity-panel" role="tabpanel" hidden><div class="listing-grid-3" id="remote-list"></div></div>
+        <div id="home-panel-parttime" class="home-opportunity-panel" role="tabpanel" hidden><div class="listing-grid-3" id="parttime-list"></div></div>
+      </div>
+    </section>
+
+    <section class="home-steps-section">
+      <div class="container">
+        <div class="section-header"><div><h2>How InternConnect works</h2><p>From profile to offer in four steps.</p></div></div>
+        <div class="home-steps-grid">
+          <article class="home-step"><span>Step 1</span><h3>Create your profile</h3><p>Sign up with OTP verification and add your skills, education and projects.</p></article>
+          <article class="home-step"><span>Step 2</span><h3>Build an ATS-ready resume</h3><p>Pick one of three clean templates and edit with a live preview.</p></article>
+          <article class="home-step"><span>Step 3</span><h3>Apply to verified listings</h3><p>Filter by stipend, location, duration and work mode, then apply in a few clicks.</p></article>
+          <article class="home-step"><span>Step 4</span><h3>Track every status</h3><p>See when you are shortlisted, invited to interview or selected.</p></article>
         </div>
       </div>
     </section>
 
-    <!-- Recently Posted -->
-    <section class="section-band">
-      <div class="container">
-        <div class="section-header">
-          <div>
-            <h2 data-i18n="section.recent">Recently posted</h2>
-            <p>Fresh listings published by verified hiring teams.</p>
-          </div>
-          <a href="pages/internships.html?sort=newest" class="text-sm font-medium" data-i18n="action.viewAll">View all</a>
-        </div>
-        <div class="listing-grid-3" id="recent-list"></div>
+    <section class="section-band home-audience-section">
+      <div class="container home-audience-grid">
+        <article class="home-audience-card"><span class="home-audience-label">For students</span><h2>Everything you need to land the first role</h2><ul><li>Apply to moderated internships and fresher jobs</li><li>Save listings and track each application status</li><li>Build and export an ATS-friendly resume</li><li>Share projects and connect in Public Space</li></ul><a href="pages/auth.html?mode=register&role=STUDENT" class="btn btn-primary">Sign up as a student</a></article>
+        <article class="home-audience-card home-audience-recruiter"><span class="home-audience-label">For recruiters</span><h2>Hire interns and freshers without the spreadsheet</h2><ul><li>Publish listings for moderation in minutes</li><li>Screen applicants and move them through stages</li><li>Schedule interviews from one dashboard</li><li>See how each listing is performing</li></ul><a href="pages/auth.html?mode=register&role=RECRUITER" class="btn btn-light">Post an internship</a></article>
       </div>
     </section>
 
-    <!-- Work from Home -->
-    <section class="section-band">
+    <section class="section-band home-trust-section">
       <div class="container">
-        <div class="section-header">
-          <div>
-            <h2 data-i18n="section.remote">Work from home</h2>
-            <p>Flexible remote internships you can complete from anywhere.</p>
-          </div>
-          <a href="pages/internships.html?workMode=REMOTE" class="text-sm font-medium" data-i18n="action.viewAll">View all</a>
+        <div class="section-header"><div><h2>Built to be trusted</h2><p>Students share their details and recruiters share their roles. We take both seriously.</p></div></div>
+        <div class="home-trust-grid">
+          <article><span class="home-trust-icon" id="trust-icon-1"></span><h3>Moderated listings</h3><p>Every company and listing is reviewed before it goes live, and anyone can report a listing that looks wrong.</p></article>
+          <article><span class="home-trust-icon" id="trust-icon-2"></span><h3>Stipend and deadline up front</h3><p>Pay, duration, start date and last day to apply are shown on every card, before you click.</p></article>
+          <article><span class="home-trust-icon" id="trust-icon-3"></span><h3>Secure accounts and payments</h3><p>OTP sign-in checks, managed sessions and server-verified Razorpay billing for every paid plan.</p></article>
         </div>
-        <div class="listing-grid-3" id="remote-list"></div>
       </div>
     </section>
-
-    <!-- Part-time -->
-    <section class="section-band">
-      <div class="container">
-        <div class="section-header">
-          <div>
-            <h2 data-i18n="section.partTime">Part-time opportunities</h2>
-            <p>Balance college coursework with real-world project experience.</p>
-          </div>
-          <a href="pages/internships.html?employmentType=PART_TIME" class="text-sm font-medium" data-i18n="action.viewAll">View all</a>
-        </div>
-        <div class="listing-grid-3" id="parttime-list"></div>
-      </div>
-    </section>
+  
 
     <!-- Popular Companies -->
     <section class="section-band">
@@ -205,9 +148,7 @@
       </div>
     </section>
   </main>
-
   <div id="ic-footer"></div>
-
   <script src="assets/js/config.js"></script>
   <script src="assets/js/icons.js"></script>
   <script src="assets/js/i18n.js"></script>
@@ -220,6 +161,23 @@
     document.getElementById('res-icon-1').innerHTML = IC_ICONS.svg('fileText', 18);
     document.getElementById('res-icon-2').innerHTML = IC_ICONS.svg('users', 18);
     document.getElementById('res-icon-3').innerHTML = IC_ICONS.svg('creditCard', 18);
+    document.getElementById('trust-icon-1').innerHTML = IC_ICONS.svg('shield', 18);
+    document.getElementById('trust-icon-2').innerHTML = IC_ICONS.svg('checkCircle', 18);
+    document.getElementById('trust-icon-3').innerHTML = IC_ICONS.svg('lock', 18);
+
+    document.querySelectorAll('[data-home-list]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const selected = button.dataset.homeList;
+        document.querySelectorAll('.home-opportunity-tab').forEach((tab) => {
+          const active = tab === button;
+          tab.classList.toggle('active', active);
+          tab.setAttribute('aria-selected', String(active));
+        });
+        document.querySelectorAll('.home-opportunity-panel').forEach((panel) => {
+          panel.hidden = panel.id !== 'home-panel-' + selected;
+        });
+      });
+    });
 
     // Search mode tabs
     let searchType = 'INTERNSHIP';
