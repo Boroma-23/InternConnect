@@ -187,7 +187,7 @@ public class AuthController {
         String fingerprint = normalizedFingerprint(http.getHeader("X-Device-Fingerprint"));
         boolean trustedBrowser = fingerprint != null && trustedDeviceRepo
                 .findByUserIdAndDeviceFingerprint(user.getId(), CryptoUtil.sha256Hex(fingerprint)).isPresent();
-        if ("Chrome".equals(browser) && props.getSecurity().isChromeOtpEnabled() && !trustedBrowser) {
+        if ("Chrome".equals(browser) && props.getSecurity().isChromeOtpEnabled()) {
             OtpVerification ov = otpService.issueOtp(user.getId(), user.getEmail(), "CHROME_LOGIN", false, "InternConnect Chrome Login Verification");
             audit.record(user.getId(), user.getEmail(), "CHROME_OTP_ISSUED", "USER", String.valueOf(user.getId()), ip, "User-Agent signal triggered OTP");
             Map<String, Object> challenge = new LinkedHashMap<>();
@@ -197,10 +197,6 @@ public class AuthController {
             return ApiResponse.ok("OTP verification required.", challenge);
         }
 
-        if (trustedBrowser) {
-            trustedDeviceRepo.findByUserIdAndDeviceFingerprint(user.getId(), CryptoUtil.sha256Hex(fingerprint))
-                    .ifPresent(device -> { device.setLastUsedAt(Instant.now()); trustedDeviceRepo.save(device); });
-        }
         logLogin(user.getId(), email, ip, isMobile ? "MOBILE" : "DESKTOP", browser, ua, true, false, null);
         return ApiResponse.ok("Signed in.", issueSession(user, http));
     }
