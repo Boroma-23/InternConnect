@@ -56,7 +56,7 @@ public class PaymentController {
     ) {}
 
     @GetMapping("/history")
-    public ApiResponse<PageResponse<Payment>> history(@AuthenticationPrincipal AuthPrincipal p,
+    public ApiResponse<PageResponse<Map<String, Object>>> history(@AuthenticationPrincipal AuthPrincipal p,
                                                       @RequestParam(defaultValue = "0") int page,
                                                       @RequestParam(defaultValue = "20") int size) {
         var payments = paymentRepo.findByUserIdOrderByCreatedAtDesc(
@@ -66,7 +66,7 @@ public class PaymentController {
 
     @PostMapping("/verify")
     @Transactional
-    public ApiResponse<Payment> verify(@AuthenticationPrincipal AuthPrincipal p, @Valid @RequestBody VerifyReq req) {
+    public ApiResponse<Map<String, Object>> verify(@AuthenticationPrincipal AuthPrincipal p, @Valid @RequestBody VerifyReq req) {
         Payment pay = paymentRepo.findLockedByRazorpayOrderId(req.razorpay_order_id())
                 .orElseThrow(() -> ApiException.notFound("Payment order not found."));
         if (!pay.getUserId().equals(p.userId())) throw ApiException.forbidden("Access denied.");
