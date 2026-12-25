@@ -124,7 +124,7 @@
     let mentionQueryInFlight = 0;
     postContent.addEventListener('input', async () => {
       const beforeCursor = postContent.value.slice(0, postContent.selectionStart);
-      const match = beforeCursor.match(/(?:^|\\s)@([A-Za-z0-9 ._-]{2,80})$/);
+      const match = beforeCursor.match(/(?:^|\s)@([A-Za-z0-9 ._-]{2,80})$/);
       if (!match || !IC_API.isAuthenticated()) {
         mentionBox.classList.add('hidden');
         return;
@@ -146,7 +146,7 @@
           const cursor = postContent.selectionStart;
           const left = postContent.value.slice(0, cursor);
           const right = postContent.value.slice(cursor);
-          const replaced = left.replace(/(?:^|\\s)@[A-Za-z0-9 ._-]{2,80}$/, (token) => token.startsWith(' ') ? ' ' : '') + '@[' + button.dataset.mentionId + '] ';
+          const replaced = left.replace(/(?:^|\s)@[A-Za-z0-9 ._-]{2,80}$/, (token) => token.startsWith(' ') ? ' ' : '') + '@[' + button.dataset.mentionId + '] ';
           postContent.value = replaced + right;
           postContent.focus();
           mentionBox.classList.add('hidden');
