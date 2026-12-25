@@ -18,10 +18,12 @@ public class ReportController {
     private final ReportRepository repo;
     private final PostRepository posts;
     private final UserRepository users;
-    public ReportController(ReportRepository repo, PostRepository posts, UserRepository users) {
+    private final ConnectionRepository connections;
+    public ReportController(ReportRepository repo, PostRepository posts, UserRepository users, ConnectionRepository connections) {
         this.repo = repo;
         this.posts = posts;
         this.users = users;
+        this.connections = connections;
     }
 
     public record ReportReq(@NotBlank @Size(max = 24) String targetType, @NotNull Long targetId, @NotBlank @Size(max = 600) String reason) {}
@@ -37,6 +39,10 @@ public class ReportController {
             Post post = posts.findById(req.targetId()).orElseThrow(() -> ApiException.notFound("Post not found."));
             if (post.isDeleted()) throw ApiException.notFound("Post not found.");
             if (post.getAuthorId().equals(p.userId())) throw ApiException.badRequest("You cannot report your own post.");
+            boolean visible = "PUBLIC".equals(post.getVisibility())
+                    || connections.findByUserAIdAndUserBId(p.userId(), post.getAuthorId()).isPresent()
+                    || connections.findByUserAIdAndUserBId(post.getAuthorId(), p.userId()).isPresent();
+            if (!visible) throw ApiException.notFound("Post not found.");
         } else if ("USER".equals(targetType)) {
             if (!users.existsById(req.targetId())) throw ApiException.notFound("User not found.");
             if (req.targetId().equals(p.userId())) throw ApiException.badRequest("You cannot report yourself.");
