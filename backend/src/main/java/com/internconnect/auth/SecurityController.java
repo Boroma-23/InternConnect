@@ -65,9 +65,16 @@ public class SecurityController {
         return ApiResponse.ok("Email verified.", java.util.Map.of("emailVerified", true));
     }
 
+    public record LoginHistoryView(Long id, String ipAddress, String deviceType, String browser,
+                                   boolean success, boolean suspicious, String reason, java.time.Instant createdAt) {}
+
     @GetMapping("/login-history")
-    public ApiResponse<List<LoginHistory>> loginHistory(@AuthenticationPrincipal AuthPrincipal p) {
-        return ApiResponse.ok(historyRepo.findTop50ByUserIdOrderByCreatedAtDesc(p.userId()));
+    public ApiResponse<List<LoginHistoryView>> loginHistory(@AuthenticationPrincipal AuthPrincipal p) {
+        List<LoginHistoryView> safe = historyRepo.findTop50ByUserIdOrderByCreatedAtDesc(p.userId()).stream()
+                .map(h -> new LoginHistoryView(h.getId(), h.getIpAddress(), h.getDeviceType(), h.getBrowser(),
+                        h.isSuccess(), h.isSuspicious(), h.getReason(), h.getCreatedAt()))
+                .toList();
+        return ApiResponse.ok(safe);
     }
 
     @GetMapping("/sessions")
@@ -117,6 +124,8 @@ public class SecurityController {
         TrustedDevice d = deviceRepo.findById(id).orElseThrow(() -> ApiException.notFound("Device not found."));
         if (!d.getUserId().equals(p.userId())) throw ApiException.forbidden("Access denied.");
         deviceRepo.delete(d);
+        audit.record(p.userId(), p.email(), "TRUSTED_DEVICE_REVOKED", "TRUSTED_DEVICE",
+                String.valueOf(id), null, "Trusted browser record removed by account owner");
         return ApiResponse.ok("Device removed.", null);
     }
 }
