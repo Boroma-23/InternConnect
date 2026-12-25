@@ -104,7 +104,7 @@
           </div>
 
           <div class="card mb-4">
-            <h3 class="mb-3">Trusted Devices</h3>
+            <div class="flex items-center justify-between flex-wrap gap-2 mb-3"><h3>Trusted Devices</h3><button type="button" class="btn btn-outline btn-sm" id="trust-current-device">Trust This Browser</button></div>
             <div class="table-wrap">
               <table class="data-table">
                 <thead><tr><th>Device Label</th><th>Last Used</th><th>Action</th></tr></thead>
@@ -156,6 +156,13 @@
             const user = IC_API.getUser();
             if (user) { user.emailVerified = true; IC_API.setAuth({ user }); }
             IC_UI.toast('Email address verified.', 'success');
+            loadSecurity();
+          } catch (err) { IC_UI.toast(err.message, 'error'); }
+        });
+        document.getElementById('trust-current-device')?.addEventListener('click', async () => {
+          try {
+            await IC_API.post('/security/trusted-devices', { deviceFingerprint: IC_API.getDeviceFingerprint(), deviceName: (navigator.platform || 'Browser') + ' · Chrome' });
+            IC_UI.toast('This browser is now trusted for future Chrome sign-ins.', 'success');
             loadSecurity();
           } catch (err) { IC_UI.toast(err.message, 'error'); }
         });
