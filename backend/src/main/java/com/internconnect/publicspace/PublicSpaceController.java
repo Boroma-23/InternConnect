@@ -10,6 +10,7 @@ import com.internconnect.config.JwtAuthFilter.AuthPrincipal;
 import com.internconnect.notification.NotificationService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -55,8 +56,8 @@ public class PublicSpaceController {
         this.jdbc = jdbc;
     }
 
-    public record PostReq(@NotBlank String content, String visibility) {}
-    public record CommentReq(@NotBlank String content, Long parentCommentId) {}
+    public record PostReq(@NotBlank @Size(max = 5000) String content, String visibility) {}
+    public record CommentReq(@NotBlank @Size(max = 2000) String content, Long parentCommentId) {}
 
     @GetMapping("/quota")
     public ApiResponse<Map<String, Object>> quota(@AuthenticationPrincipal AuthPrincipal p) {
@@ -103,6 +104,7 @@ public class PublicSpaceController {
                                                             @RequestParam(defaultValue = "PUBLIC") String visibility,
                                                             @RequestParam(required = false) MultipartFile file) {
         if (content == null || content.isBlank()) throw ApiException.badRequest("Post content cannot be empty.");
+        if (content.length() > 5000) throw ApiException.badRequest("Post content must be 5,000 characters or fewer.");
         enforcePostingQuota(p.userId());
         Post post = savePost(p.userId(), content, visibility);
         if (file != null && !file.isEmpty()) {
