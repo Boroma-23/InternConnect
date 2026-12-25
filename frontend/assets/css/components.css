@@ -170,8 +170,9 @@
 }
 
 .internship-card:hover {
-  border-color: #cbd5e1;
+  border-color: var(--ic-border-strong);
   box-shadow: var(--ic-shadow-sm);
+  transform: translateY(-1px);
 }
 
 .ic-card-top {
@@ -364,10 +365,10 @@ textarea.form-control {
   font-size: var(--ic-text-sm);
 }
 
-.alert-info { background: var(--ic-info-bg); border-color: #bae6fd; color: #0c4a6e; }
-.alert-success { background: var(--ic-success-bg); border-color: var(--ic-success-border); color: #065f46; }
-.alert-warning { background: var(--ic-warning-bg); border-color: var(--ic-warning-border); color: #78350f; }
-.alert-danger { background: var(--ic-danger-bg); border-color: var(--ic-danger-border); color: #7f1d1d; }
+.alert-info { background: var(--ic-info-bg); border-color: var(--ic-primary-border); color: var(--ic-info-text); }
+.alert-success { background: var(--ic-success-bg); border-color: var(--ic-success-border); color: var(--ic-success-text); }
+.alert-warning { background: var(--ic-warning-bg); border-color: var(--ic-warning-border); color: var(--ic-warning-text); }
+.alert-danger { background: var(--ic-danger-bg); border-color: var(--ic-danger-border); color: var(--ic-danger-text); }
 
 /* Tables */
 .table-wrap {
@@ -405,7 +406,7 @@ textarea.form-control {
 }
 
 .data-table tbody tr:hover {
-  background: #f9fafb;
+  background: var(--ic-surface-muted);
 }
 
 /* Tabs */
@@ -533,11 +534,19 @@ textarea.form-control {
 /* Empty & Loading States */
 .state-box {
   text-align: center;
-  padding: 40px 20px;
+  padding: 44px 20px;
   background: var(--ic-surface);
   border: 1px dashed var(--ic-border-strong);
   border-radius: var(--ic-radius);
   color: var(--ic-text-muted);
+  transition: border-color 0.15s ease;
+}
+
+.state-box svg {
+  margin: 0 auto 4px;
+  width: 30px;
+  height: 30px;
+  color: var(--ic-text-subtle);
 }
 
 .state-box h3 {
@@ -546,7 +555,7 @@ textarea.form-control {
 }
 
 .skeleton {
-  background: linear-gradient(90deg, #eef0f3 25%, #f7f8fa 50%, #eef0f3 75%);
+  background: linear-gradient(90deg, var(--ic-skeleton-a) 25%, var(--ic-skeleton-b) 50%, var(--ic-skeleton-a) 75%);
   background-size: 200% 100%;
   animation: ic-shimmer 1.4s infinite linear;
   border-radius: var(--ic-radius-xs);
@@ -590,15 +599,21 @@ textarea.form-control {
   gap: 10px;
   padding: 12px 14px;
   border-radius: var(--ic-radius);
-  background: #1f2937;
-  color: #f9fafb;
+  background: var(--ic-toast-bg);
+  color: var(--ic-toast-text);
   font-size: var(--ic-text-sm);
   box-shadow: var(--ic-shadow-md);
+  animation: toast-in 0.2s ease;
 }
 
-.toast-success { border-left: 4px solid #10b981; }
-.toast-error { border-left: 4px solid #ef4444; }
-.toast-warning { border-left: 4px solid #f59e0b; }
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.toast-success { border-left: 4px solid var(--ic-success); }
+.toast-error { border-left: 4px solid var(--ic-danger); }
+.toast-warning { border-left: 4px solid var(--ic-warning); }
 .toast-info { border-left: 4px solid var(--ic-primary); }
 
 /* Stat Cards */
