@@ -98,7 +98,7 @@ window.IC_I18N = (function () {
       'auth.accountCreatedToast': 'Account created! Please verify your email.',
       'auth.accountCreated': 'Account created. Check your email for the verification link before signing in.',
       'auth.recoverySent': 'If an eligible account exists, a recovery OTP has been dispatched. Limit: 1 request per 24 hours.',
-      'auth.tempPasswordSent': 'If the OTP was valid, a temporary password has been sent to your registered email. Sign in with it and change it immediately.'
+      'auth.tempPasswordSent': 'If the OTP was valid, a temporary password has been sent to your registered email. Sign in with it and change it immediately.',
       'lang.frenchSend': 'Send email OTP',
       'lang.frenchCodeLabel': '6-digit OTP',
       'lang.frenchCodePlaceholder': 'Enter OTP code',
@@ -202,7 +202,7 @@ window.IC_I18N = (function () {
       'auth.accountCreatedToast': '¡Cuenta creada! Verifica tu correo.',
       'auth.accountCreated': 'Cuenta creada. Revisa tu correo para verificarla antes de iniciar sesión.',
       'auth.recoverySent': 'Si existe una cuenta elegible, se ha enviado un OTP de recuperación. Límite: 1 solicitud cada 24 horas.',
-      'auth.tempPasswordSent': 'Si el OTP era válido, se ha enviado una contraseña temporal a tu correo registrado. Inicia sesión con ella y cámbiala de inmediato.'
+      'auth.tempPasswordSent': 'Si el OTP era válido, se ha enviado una contraseña temporal a tu correo registrado. Inicia sesión con ella y cámbiala de inmediato.',
       'lang.frenchSend': 'Enviar OTP por correo',
       'lang.frenchCodeLabel': 'OTP de 6 dígitos',
       'lang.frenchCodePlaceholder': 'Introduce el código OTP',
@@ -306,7 +306,7 @@ window.IC_I18N = (function () {
       'auth.accountCreatedToast': 'खाता बन गया! कृपया अपना ईमेल सत्यापित करें।',
       'auth.accountCreated': 'खाता बन गया। साइन इन करने से पहले सत्यापन लिंक के लिए अपना ईमेल देखें।',
       'auth.recoverySent': 'यदि पात्र खाता मौजूद है, तो रिकवरी OTP भेज दिया गया है। सीमा: 24 घंटे में 1 अनुरोध।',
-      'auth.tempPasswordSent': 'यदि OTP मान्य था, तो अस्थायी पासवर्ड आपके पंजीकृत ईमेल पर भेज दिया गया है। इससे साइन इन करें और तुरंत बदलें।'
+      'auth.tempPasswordSent': 'यदि OTP मान्य था, तो अस्थायी पासवर्ड आपके पंजीकृत ईमेल पर भेज दिया गया है। इससे साइन इन करें और तुरंत बदलें।',
       'lang.frenchSend': 'ईमेल OTP भेजें',
       'lang.frenchCodeLabel': '6 अंकों का OTP',
       'lang.frenchCodePlaceholder': 'OTP कोड दर्ज करें',
@@ -410,7 +410,7 @@ window.IC_I18N = (function () {
       'auth.accountCreatedToast': 'Conta criada! Verifique seu e-mail.',
       'auth.accountCreated': 'Conta criada. Verifique o e-mail com o link de confirmação antes de entrar.',
       'auth.recoverySent': 'Se existir uma conta elegível, um OTP de recuperação foi enviado. Limite: 1 pedido a cada 24 horas.',
-      'auth.tempPasswordSent': 'Se o OTP era válido, uma senha temporária foi enviada ao seu e-mail. Entre com ela e altere imediatamente.'
+      'auth.tempPasswordSent': 'Se o OTP era válido, uma senha temporária foi enviada ao seu e-mail. Entre com ela e altere imediatamente.',
       'lang.frenchSend': 'Enviar OTP por e-mail',
       'lang.frenchCodeLabel': 'OTP de 6 dígitos',
       'lang.frenchCodePlaceholder': 'Digite o código OTP',
@@ -514,7 +514,7 @@ window.IC_I18N = (function () {
       'auth.accountCreatedToast': '账户已创建！请验证您的邮箱。',
       'auth.accountCreated': '账户已创建。请先查收邮箱中的验证链接，再进行登录。',
       'auth.recoverySent': '如存在符合条件的账户，找回 OTP 已发出。限额：每 24 小时 1 次请求。',
-      'auth.tempPasswordSent': '如 OTP 有效，临时密码已发送至您的注册邮箱。请用其登录并立即修改。'
+      'auth.tempPasswordSent': '如 OTP 有效，临时密码已发送至您的注册邮箱。请用其登录并立即修改。',
       'lang.frenchSend': '发送邮件 OTP',
       'lang.frenchCodeLabel': '6 位 OTP',
       'lang.frenchCodePlaceholder': '输入 OTP 验证码',
@@ -618,7 +618,7 @@ window.IC_I18N = (function () {
       'auth.accountCreatedToast': 'Compte créé ! Veuillez vérifier votre e-mail.',
       'auth.accountCreated': 'Compte créé. Consultez votre e-mail pour le lien de vérification avant de vous connecter.',
       'auth.recoverySent': 'Si un compte éligible existe, un OTP de récupération a été envoyé. Limite : 1 demande par 24 heures.',
-      'auth.tempPasswordSent': 'Si l’OTP était valide, un mot de passe temporaire a été envoyé à votre e-mail. Connectez-vous avec et modifiez-le immédiatement.'
+      'auth.tempPasswordSent': 'Si l’OTP était valide, un mot de passe temporaire a été envoyé à votre e-mail. Connectez-vous avec et modifiez-le immédiatement.',
       'lang.frenchSend': 'Envoyer l’OTP par e-mail',
       'lang.frenchCodeLabel': 'OTP à 6 chiffres',
       'lang.frenchCodePlaceholder': 'Saisissez le code OTP',
