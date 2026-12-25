@@ -248,9 +248,12 @@ window.IC_UI = (function () {
         <div class="nav-actions">
           <label class="sr-only" for="ic-lang-select">Language</label>
           <select id="ic-lang-select" class="lang-select" aria-label="Select language">${langOptions}</select>
-          <button type="button" class="theme-toggle" id="ic-theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
-            <span class="icon-sun">\${IC_ICONS.svg('sun', 16)}</span>
-            <span class="icon-moon">\${IC_ICONS.svg('moon', 16)}</span>
+          <button type="button" class="theme-toggle" id="ic-theme-toggle"
+            aria-label="${document.documentElement.getAttribute('data-theme') === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}"
+            aria-pressed="${document.documentElement.getAttribute('data-theme') === 'dark'}"
+            title="${document.documentElement.getAttribute('data-theme') === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}">
+            <span class="icon-sun">${IC_ICONS.svg('sun', 16)}</span>
+            <span class="icon-moon">${IC_ICONS.svg('moon', 16)}</span>
           </button>
           ${user ? `
             <a href="${p}pages/notifications.html" class="nav-icon-btn" aria-label="Notifications" title="Notifications">
@@ -343,9 +346,14 @@ window.IC_UI = (function () {
     });
 
     // Theme toggle
-    header.querySelector('#ic-theme-toggle').addEventListener('click', () => {
+    header.querySelector('#ic-theme-toggle').addEventListener('click', (event) => {
       const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
       applyTheme(next);
+      const isDark = next === 'dark';
+      const label = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+      event.currentTarget.setAttribute('aria-pressed', String(isDark));
+      event.currentTarget.setAttribute('aria-label', label);
+      event.currentTarget.setAttribute('title', label);
     });
 
     // User dropdown
