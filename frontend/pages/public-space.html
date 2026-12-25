@@ -203,7 +203,7 @@
                 <button type="button" class="btn btn-ghost btn-sm" data-report-post="${p.id}" title="Report post">${IC_ICONS.svg('flag', 14)}</button>
               </span>
             </div>
-            <p class="post-content" style="white-space:pre-line">${renderPostContent(p.content)}</p>
+            <p class="post-content" style="white-space:pre-line">${renderPostContent(p.displayContent || p.content)}</p>
             ${(p.media && p.media.length) ? `<div class="post-media-grid">${p.media.map((m) => m.mediaType === 'VIDEO' ? `<video controls src="${IC_UI.escapeHtml(m.url)}"></video>` : `<img src="${IC_UI.escapeHtml(m.url)}" alt="Post attachment" />`).join('')}</div>` : ''}
             <div class="flex items-center gap-3 pt-2" style="border-top:1px solid var(--ic-border)">
               <button type="button" class="btn btn-ghost btn-sm" data-like="${p.id}">${IC_ICONS.svg('heart', 14)} ${p.likeCount ?? 0} ${p.likedByMe ? 'Liked' : 'Like'}</button>
