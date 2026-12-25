@@ -47,13 +47,15 @@ public class AuthController {
     private final AuditService audit;
     private final NotificationService notifications;
     private final AppProperties props;
+    private final TrustedDeviceRepository trustedDeviceRepo;
 
     public AuthController(UserRepository userRepo, StudentProfileRepository studentRepo,
                           RecruiterProfileRepository recruiterRepo, CompanyRepository companyRepo,
                           SessionRepository sessionRepo, LoginHistoryRepository historyRepo,
                           SubscriptionPlanRepository planRepo, SubscriptionRepository subRepo,
                           PasswordEncoder passwordEncoder, JwtService jwtService, OtpService otpService,
-                          AuditService audit, NotificationService notifications, AppProperties props) {
+                          AuditService audit, NotificationService notifications, AppProperties props,
+                          TrustedDeviceRepository trustedDeviceRepo) {
         this.userRepo = userRepo;
         this.studentRepo = studentRepo;
         this.recruiterRepo = recruiterRepo;
@@ -68,6 +70,7 @@ public class AuthController {
         this.audit = audit;
         this.notifications = notifications;
         this.props = props;
+        this.trustedDeviceRepo = trustedDeviceRepo;
     }
 
     public record RegisterReq(
@@ -181,7 +184,10 @@ public class AuthController {
         }
 
         // Chrome login signal -> email OTP challenge (risk signal, never sole proof of identity)
-        if ("Chrome".equals(browser) && props.getSecurity().isChromeOtpEnabled()) {
+        String fingerprint = normalizedFingerprint(http.getHeader("X-Device-Fingerprint"));
+        boolean trustedBrowser = fingerprint != null && trustedDeviceRepo
+                .findByUserIdAndDeviceFingerprint(user.getId(), CryptoUtil.sha256Hex(fingerprint)).isPresent();
+        if ("Chrome".equals(browser) && props.getSecurity().isChromeOtpEnabled() && !trustedBrowser) {
             OtpVerification ov = otpService.issueOtp(user.getId(), user.getEmail(), "CHROME_LOGIN", false, "InternConnect Chrome Login Verification");
             audit.record(user.getId(), user.getEmail(), "CHROME_OTP_ISSUED", "USER", String.valueOf(user.getId()), ip, "User-Agent signal triggered OTP");
             Map<String, Object> challenge = new LinkedHashMap<>();
@@ -191,6 +197,10 @@ public class AuthController {
             return ApiResponse.ok("OTP verification required.", challenge);
         }
 
+        if (trustedBrowser) {
+            trustedDeviceRepo.findByUserIdAndDeviceFingerprint(user.getId(), CryptoUtil.sha256Hex(fingerprint))
+                    .ifPresent(device -> { device.setLastUsedAt(Instant.now()); trustedDeviceRepo.save(device); });
+        }
         logLogin(user.getId(), email, ip, isMobile ? "MOBILE" : "DESKTOP", browser, ua, true, false, null);
         return ApiResponse.ok("Signed in.", issueSession(user, http));
     }
@@ -206,6 +216,18 @@ public class AuthController {
         if (user.isSuspended()) throw ApiException.forbidden("Your account is suspended. Please contact support.");
         String ua = http.getHeader("User-Agent") == null ? "" : http.getHeader("User-Agent");
         logLogin(user.getId(), user.getEmail(), http.getRemoteAddr(), isMobileAgent(ua) ? "MOBILE" : "DESKTOP", detectBrowser(ua), ua, true, false, "Verified via email OTP");
+        String fingerprint = normalizedFingerprint(http.getHeader("X-Device-Fingerprint"));
+        if (fingerprint != null) {
+            String hash = CryptoUtil.sha256Hex(fingerprint);
+            TrustedDevice device = trustedDeviceRepo.findByUserIdAndDeviceFingerprint(user.getId(), hash).orElseGet(TrustedDevice::new);
+            device.setUserId(user.getId());
+            device.setDeviceFingerprint(hash);
+            device.setDeviceName(detectBrowser(ua) + " browser");
+            device.setLastUsedAt(Instant.now());
+            trustedDeviceRepo.save(device);
+            audit.record(user.getId(), user.getEmail(), "TRUSTED_DEVICE_REGISTERED", "USER",
+                    String.valueOf(user.getId()), http.getRemoteAddr(), "Browser registered after successful email OTP");
+        }
         audit.record(user.getId(), user.getEmail(), "CHROME_OTP_VERIFIED", "USER", String.valueOf(user.getId()), http.getRemoteAddr(), "Login completed");
         return ApiResponse.ok("Signed in.", issueSession(user, http));
     }
@@ -365,6 +387,12 @@ public class AuthController {
         h.setSuspicious(susp);
         h.setReason(reason);
         historyRepo.save(h);
+    }
+
+    private static String normalizedFingerprint(String value) {
+        if (value == null) return null;
+        String v = value.trim();
+        return v.matches("[A-Za-z0-9_-]{20,128}") ? v : null;
     }
 
     static boolean isMobileAgent(String ua) {
