@@ -108,16 +108,15 @@
             <h3 class="mb-3">Trusted Devices</h3>
             <div class="table-wrap">
               <table class="data-table">
-                <thead><tr><th>Device Label</th><th>Fingerprint</th><th>Last Used</th><th>Action</th></tr></thead>
+                <thead><tr><th>Device Label</th><th>Last Used</th><th>Action</th></tr></thead>
                 <tbody>
                   ${(devices || []).map((d) => `
                     <tr>
                       <td>${IC_UI.escapeHtml(d.deviceName || 'Device')}</td>
-                      <td class="text-xs"><code>${IC_UI.escapeHtml((d.deviceFingerprint || '').slice(0, 14))}...</code></td>
                       <td>${IC_UI.escapeHtml(IC_UI.formatDate(d.lastUsedAt))}</td>
                       <td><button class="btn btn-secondary btn-sm" data-revoke-dev="${d.id}">Revoke</button></td>
                     </tr>
-                  `).join('') || '<tr><td colspan="4" class="text-muted">No trusted devices saved yet.</td></tr>'}
+                  `).join('') || '<tr><td colspan="3" class="text-muted">No trusted devices saved yet.</td></tr>'}
                 </tbody>
               </table>
             </div>
