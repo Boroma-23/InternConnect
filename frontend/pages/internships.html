@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Explore Internships &amp; Jobs — InternConnect</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../assets/css/tokens.css" />
   <link rel="stylesheet" href="../assets/css/base.css" />
   <link rel="stylesheet" href="../assets/css/components.css" />
@@ -21,7 +20,7 @@
           <h1 id="listing-page-title" style="font-size:1.5rem">Internships</h1>
           <p class="text-sm text-muted mt-1" id="listing-count">Loading live opportunities...</p>
         </div>
-        <button type="button" class="btn btn-outline btn-sm filter-toggle-mobile" id="mobile-filter-toggle">Filters</button>
+        <button type="button" class="btn btn-outline btn-sm filter-toggle-mobile" id="mobile-filter-toggle" aria-controls="filter-sidebar" aria-expanded="false">☷ Filters <span class="filter-count" id="mobile-filter-count">0</span></button>
       </div>
     </div>
 
@@ -34,13 +33,14 @@
         </div>
 
         <form id="filter-form" class="flex-col gap-3">
-          <div class="form-group">
-            <label class="form-label" for="f-type">Opportunity Type</label>
-            <select id="f-type" class="form-control">
-              <option value="">All opportunities</option>
-              <option value="INTERNSHIP">Internships</option>
-              <option value="JOB">Fresher Jobs</option>
-            </select>
+          <div class="form-group filter-group">
+            <span class="form-label">Opportunity type</span>
+            <div class="segmented-filter" role="group" aria-label="Opportunity type">
+              <button type="button" class="filter-segment" data-segment-target="type" data-segment-value="" aria-pressed="false">All</button>
+              <button type="button" class="filter-segment" data-segment-target="type" data-segment-value="INTERNSHIP" aria-pressed="false">Internships</button>
+              <button type="button" class="filter-segment" data-segment-target="type" data-segment-value="JOB" aria-pressed="false">Fresher jobs</button>
+            </div>
+            <input type="hidden" id="f-type" value="" />
           </div>
 
           <div class="form-group">
@@ -69,27 +69,33 @@
             <input id="f-location" class="form-control" type="text" placeholder="e.g. Bengaluru, Mumbai, Delhi" />
           </div>
 
-          <div class="form-group">
-            <label class="form-label" for="f-workMode">Work Mode</label>
-            <select id="f-workMode" class="form-control">
-              <option value="">Any mode</option>
-              <option value="REMOTE">Work from home (Remote)</option>
-              <option value="HYBRID">Hybrid</option>
-              <option value="ON_SITE">In-office (On-site)</option>
-            </select>
-          </div>
+          <fieldset class="form-group filter-group">
+            <legend class="form-label">Work mode</legend>
+            <div class="filter-checkbox-grid">
+              <label class="filter-check"><input type="checkbox" data-single-filter="workMode" value="REMOTE" /><span>Remote</span></label>
+              <label class="filter-check"><input type="checkbox" data-single-filter="workMode" value="HYBRID" /><span>Hybrid</span></label>
+              <label class="filter-check"><input type="checkbox" data-single-filter="workMode" value="ON_SITE" /><span>On-site</span></label>
+            </div>
+            <input type="hidden" id="f-workMode" value="" />
+          </fieldset>
+
+          <fieldset class="form-group filter-group">
+            <legend class="form-label">Schedule</legend>
+            <div class="filter-checkbox-grid">
+              <label class="filter-check"><input type="checkbox" data-single-filter="employmentType" value="FULL_TIME" /><span>Full-time</span></label>
+              <label class="filter-check"><input type="checkbox" data-single-filter="employmentType" value="PART_TIME" /><span>Part-time</span></label>
+            </div>
+            <input type="hidden" id="f-employmentType" value="" />
+          </fieldset>
 
           <div class="form-group">
-            <label class="form-label" for="f-employmentType">Schedule</label>
-            <select id="f-employmentType" class="form-control">
-              <option value="">Full-time or Part-time</option>
-              <option value="FULL_TIME">Full-time</option>
-              <option value="PART_TIME">Part-time</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="f-minStipend">Minimum Stipend (₹/month)</label>
+            <label class="form-label" for="f-minStipend">Minimum stipend</label>
+            <div class="stipend-shortcuts" aria-label="Quick stipend filters">
+              <button type="button" class="stipend-chip" data-stipend="5000">₹5k+</button>
+              <button type="button" class="stipend-chip" data-stipend="10000">₹10k+</button>
+              <button type="button" class="stipend-chip" data-stipend="15000">₹15k+</button>
+              <button type="button" class="stipend-chip" data-stipend="25000">₹25k+</button>
+            </div>
             <select id="f-minStipend" class="form-control">
               <option value="">Any stipend</option>
               <option value="2000">₹2,000+</option>
@@ -135,7 +141,7 @@
           </div>
         </div>
 
-        <div id="results-list" class="flex-col gap-3">
+        <div id="results-list" class="listing-results-grid">
           <div class="card skeleton" style="height:170px"></div>
           <div class="card skeleton" style="height:170px"></div>
           <div class="card skeleton" style="height:170px"></div>
@@ -168,6 +174,32 @@
       });
       document.getElementById('listing-page-title').textContent =
         params.get('type') === 'JOB' ? 'Fresher Jobs' : params.get('type') === 'INTERNSHIP' ? 'Internships' : 'Internships & Jobs';
+    }
+
+    function syncChoiceControls() {
+      document.querySelectorAll('[data-segment-target]').forEach((button) => {
+        const selected = document.getElementById(`f-${button.dataset.segmentTarget}`).value === button.dataset.segmentValue;
+        button.classList.toggle('active', selected);
+        button.setAttribute('aria-pressed', String(selected));
+      });
+      document.querySelectorAll('[data-single-filter]').forEach((input) => {
+        input.checked = document.getElementById(`f-${input.dataset.singleFilter}`).value === input.value;
+      });
+      const selectedType = document.getElementById('f-type').value;
+      document.getElementById('listing-page-title').textContent =
+        selectedType === 'JOB' ? 'Fresher Jobs' : selectedType === 'INTERNSHIP' ? 'Internships' : 'Internships & Jobs';
+    }
+
+    function bindChoiceControls() {
+      document.querySelectorAll('[data-segment-target]').forEach((button) => button.addEventListener('click', () => {
+        document.getElementById(`f-${button.dataset.segmentTarget}`).value = button.dataset.segmentValue;
+        currentPage = 0;
+        syncChoiceControls();
+      }));
+      document.querySelectorAll('[data-single-filter]').forEach((input) => input.addEventListener('change', () => {
+        document.getElementById(`f-${input.dataset.singleFilter}`).value = input.checked ? input.value : '';
+        syncChoiceControls();
+      }));
     }
 
     function readFilters() {
@@ -203,6 +235,7 @@
         btn.addEventListener('click', () => {
           document.getElementById(`f-${btn.dataset.clearKey}`).value = '';
           currentPage = 0;
+          syncChoiceControls();
           loadResults();
         });
       });
@@ -229,28 +262,42 @@
       });
     }
 
+    let activeRequest = 0;
+    function updateFilterCount(filters) {
+      const count = ['type','q','category','location','workMode','employmentType','minStipend','maxDuration','startDate'].filter((key) => Boolean(filters[key])).length;
+      const badge = document.getElementById('mobile-filter-count');
+      if (badge) badge.textContent = String(count);
+      const toggle = document.getElementById('mobile-filter-toggle');
+      if (toggle) toggle.setAttribute('aria-expanded', String(document.getElementById('filter-sidebar').classList.contains('open')));
+      document.querySelectorAll('[data-stipend]').forEach((chip) => chip.classList.toggle('active', document.getElementById('f-minStipend').value === chip.dataset.stipend));
+    }
+
     async function loadResults() {
+      const requestId = ++activeRequest;
       const filters = readFilters();
+      updateFilterCount(filters);
       pushUrl(filters);
       renderChips(filters);
       const listEl = document.getElementById('results-list');
       listEl.innerHTML = `<div class="card skeleton" style="height:170px"></div><div class="card skeleton" style="height:170px"></div>`;
       try {
         const res = await IC_API.get('/internships', filters);
+        if (requestId !== activeRequest) return;
         const items = res.content || [];
         const total = res.totalElements ?? items.length;
         document.getElementById('listing-count').textContent = `${total} matching ${total === 1 ? 'opportunity' : 'opportunities'}`;
         if (!items.length) {
-          listEl.innerHTML = `<div class="state-box"><h3>No matching listings</h3><p>Try broadening your filters or clearing a search keyword.</p></div>`;
+          listEl.innerHTML = `<div class="state-box listing-state"><div class="state-icon">⌕</div><h3>No matching opportunities</h3><p>Try a broader keyword, remove a filter, or reset your search to see more roles.</p><button type="button" class="btn btn-outline btn-sm mt-3" id="empty-clear-filters">Clear all filters</button></div>`;
         } else {
           listEl.innerHTML = items.map((item) => IC_UI.renderInternshipCard(item)).join('');
           IC_UI.bindSaveButtons(listEl);
         }
         renderPagination(res);
       } catch (err) {
+        if (requestId !== activeRequest) return;
         if (err.code === 'NETWORK_ERROR') IC_UI.showOfflineBanner(err.message);
         document.getElementById('listing-count').textContent = 'Unable to load live listings';
-        listEl.innerHTML = `<div class="state-box"><h3>Could not load listings</h3><p>${IC_UI.escapeHtml(err.message)}</p></div>`;
+        listEl.innerHTML = `<div class="state-box listing-state"><div class="state-icon">!</div><h3>We couldn’t load opportunities</h3><p>${IC_UI.escapeHtml(err.message)}</p><button type="button" class="btn btn-outline btn-sm mt-3" id="retry-listings">Try again</button></div>`;
         document.getElementById('pagination').innerHTML = '';
       }
     }
@@ -258,8 +305,10 @@
     document.getElementById('filter-form').addEventListener('submit', (e) => {
       e.preventDefault();
       currentPage = 0;
+      const sidebar = document.getElementById('filter-sidebar');
+      sidebar.classList.remove('open');
+      document.getElementById('mobile-filter-toggle').setAttribute('aria-expanded', 'false');
       loadResults();
-      document.getElementById('filter-sidebar').classList.remove('open');
     });
 
     document.getElementById('f-sort').addEventListener('change', () => {
@@ -273,14 +322,39 @@
         if (el) el.value = k === 'sort' ? 'relevance' : '';
       });
       currentPage = 0;
+      syncChoiceControls();
       loadResults();
     });
 
     document.getElementById('mobile-filter-toggle').addEventListener('click', () => {
-      document.getElementById('filter-sidebar').classList.toggle('open');
+      const sidebar = document.getElementById('filter-sidebar');
+      sidebar.classList.toggle('open');
+      document.getElementById('mobile-filter-toggle').setAttribute('aria-expanded', String(sidebar.classList.contains('open')));
     });
 
+    document.querySelectorAll('[data-stipend]').forEach((chip) => chip.addEventListener('click', () => {
+      const field = document.getElementById('f-minStipend');
+      field.value = field.value === chip.dataset.stipend ? '' : chip.dataset.stipend;
+      currentPage = 0;
+      loadResults();
+    }));
+
+    document.getElementById('results-list').addEventListener('click', (event) => {
+      if (event.target.closest('#empty-clear-filters')) document.getElementById('clear-filters-btn').click();
+      if (event.target.closest('#retry-listings')) loadResults();
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        const sidebar = document.getElementById('filter-sidebar');
+        sidebar.classList.remove('open');
+        document.getElementById('mobile-filter-toggle').setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    bindChoiceControls();
     syncFormFromUrl();
+    syncChoiceControls();
     loadResults();
   </script>
 </body>
