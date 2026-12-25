@@ -217,6 +217,20 @@ public class AuthController {
         if (user.isSuspended()) throw ApiException.forbidden("Your account is suspended. Please contact support.");
         String ua = http.getHeader("User-Agent") == null ? "" : http.getHeader("User-Agent");
         logLogin(user.getId(), user.getEmail(), ClientIpResolver.resolve(http, props), isMobileAgent(ua) ? "MOBILE" : "DESKTOP", detectBrowser(ua), ua, true, false, "Verified via email OTP");
+        String fingerprint = normalizedFingerprint(http.getHeader("X-Device-Fingerprint"));
+        if (fingerprint != null) {
+            String hash = CryptoUtil.sha256Hex(fingerprint);
+            TrustedDevice device = trustedDeviceRepo.findByUserIdAndDeviceFingerprint(user.getId(), hash)
+                    .orElseGet(TrustedDevice::new);
+            device.setUserId(user.getId());
+            device.setDeviceFingerprint(hash);
+            device.setDeviceName(detectBrowser(ua) + " browser");
+            device.setLastUsedAt(Instant.now());
+            trustedDeviceRepo.save(device);
+            audit.record(user.getId(), user.getEmail(), "TRUSTED_DEVICE_REGISTERED", "USER",
+                    String.valueOf(user.getId()), ClientIpResolver.resolve(http, props),
+                    "Browser registered after successful email OTP");
+        }
         audit.record(user.getId(), user.getEmail(), "CHROME_OTP_VERIFIED", "USER", String.valueOf(user.getId()), ClientIpResolver.resolve(http, props), "Login completed");
         return ApiResponse.ok("Signed in.", issueSession(user, http));
     }
@@ -266,13 +280,19 @@ public class AuthController {
                 ? userRepo.findByEmailIgnoreCase(id).orElse(null)
                 : userRepo.findByPhone(id).orElse(null);
 
-        // Non-enumerating response: do not reveal whether account exists
+        // Non-enumerating response: do not reveal whether account exists or whether its cooldown is active.
         if (user != null) {
-            otpService.issueOtp(user.getId(), user.getEmail(), "PASSWORD_RECOVERY", true, "InternConnect Password Recovery Code");
-            audit.record(user.getId(), user.getEmail(), "RECOVERY_REQUESTED", "USER", String.valueOf(user.getId()),
-                    ClientIpResolver.resolve(http, props), "24h cooldown enforced");
+            try {
+                otpService.issueOtp(user.getId(), user.getEmail(), "PASSWORD_RECOVERY", true, "InternConnect Password Recovery Code");
+                audit.record(user.getId(), user.getEmail(), "RECOVERY_REQUESTED", "USER", String.valueOf(user.getId()),
+                        ClientIpResolver.resolve(http, props), "Recovery OTP issued; 24h cooldown enforced");
+            } catch (ApiException suppressed) {
+                audit.record(user.getId(), user.getEmail(), "RECOVERY_REQUEST_SUPPRESSED", "USER",
+                        String.valueOf(user.getId()), ClientIpResolver.resolve(http, props),
+                        "Recovery request not issued; reason=" + suppressed.getErrorCode());
+            }
         }
-        return ApiResponse.ok("If an eligible account exists, a recovery OTP has been dispatched.", null);
+        return ApiResponse.ok("If an eligible account exists and recovery is available, instructions will be sent to its registered email.", null);
     }
 
     @PostMapping("/recovery/reset")
@@ -376,6 +396,12 @@ public class AuthController {
         h.setSuspicious(susp);
         h.setReason(reason);
         historyRepo.save(h);
+    }
+
+    private static String normalizedFingerprint(String value) {
+        if (value == null) return null;
+        String normalized = value.trim();
+        return normalized.matches("[A-Za-z0-9_-]{20,128}") ? normalized : null;
     }
 
     static boolean isMobileAgent(String ua) {
