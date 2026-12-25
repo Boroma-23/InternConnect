@@ -7,6 +7,7 @@ import com.internconnect.common.ApiResponse;
 import com.internconnect.common.AuditService;
 import com.internconnect.common.PageResponse;
 import com.internconnect.common.CryptoUtil;
+import com.internconnect.config.AppProperties;
 import com.internconnect.config.JwtAuthFilter.AuthPrincipal;
 import com.internconnect.notification.NotificationService;
 import jakarta.validation.Valid;
@@ -31,11 +32,12 @@ public class PaymentController {
     private final NotificationService notifications;
     private final AuditService audit;
     private final ObjectMapper mapper;
+    private final AppProperties props;
 
     public PaymentController(PaymentRepository paymentRepo, SubscriptionPlanRepository planRepo,
                              SubscriptionRepository subRepo, WebhookEventRepository webhookRepo,
                              RazorpayClientService razorpay, NotificationService notifications,
-                             AuditService audit, ObjectMapper mapper) {
+                             AuditService audit, ObjectMapper mapper, AppProperties props) {
         this.paymentRepo = paymentRepo;
         this.planRepo = planRepo;
         this.subRepo = subRepo;
@@ -44,6 +46,7 @@ public class PaymentController {
         this.notifications = notifications;
         this.audit = audit;
         this.mapper = mapper;
+        this.props = props;
     }
 
     public record VerifyReq(
@@ -53,16 +56,17 @@ public class PaymentController {
     ) {}
 
     @GetMapping("/history")
-    public ApiResponse<PageResponse<Payment>> history(@AuthenticationPrincipal AuthPrincipal p,
+    public ApiResponse<PageResponse<Map<String, Object>>> history(@AuthenticationPrincipal AuthPrincipal p,
                                                       @RequestParam(defaultValue = "0") int page,
                                                       @RequestParam(defaultValue = "20") int size) {
-        return ApiResponse.ok(PageResponse.from(
-                paymentRepo.findByUserIdOrderByCreatedAtDesc(p.userId(), PageRequest.of(Math.max(0, page), Math.min(50, Math.max(1, size))))));
+        var payments = paymentRepo.findByUserIdOrderByCreatedAtDesc(
+                p.userId(), PageRequest.of(Math.max(0, page), Math.min(50, Math.max(1, size))));
+        return ApiResponse.ok(PageResponse.from(payments.map(this::toSafePaymentDto)));
     }
 
     @PostMapping("/verify")
     @Transactional
-    public ApiResponse<Payment> verify(@AuthenticationPrincipal AuthPrincipal p, @Valid @RequestBody VerifyReq req) {
+    public ApiResponse<Map<String, Object>> verify(@AuthenticationPrincipal AuthPrincipal p, @Valid @RequestBody VerifyReq req) {
         Payment pay = paymentRepo.findLockedByRazorpayOrderId(req.razorpay_order_id())
                 .orElseThrow(() -> ApiException.notFound("Payment order not found."));
         if (!pay.getUserId().equals(p.userId())) throw ApiException.forbidden("Access denied.");
@@ -79,7 +83,7 @@ public class PaymentController {
         captureAndActivate(pay, req.razorpay_payment_id(), req.razorpay_signature());
         audit.record(p.userId(), p.email(), "PAYMENT_VERIFIED", "PAYMENT", String.valueOf(pay.getId()), null,
                 "Purpose=" + pay.getPurpose() + " Order=" + pay.getRazorpayOrderId());
-        return ApiResponse.ok("Payment verified.", pay);
+        return ApiResponse.ok("Payment verified.", toSafePaymentDto(pay));
     }
 
     @PostMapping("/webhook")
@@ -121,6 +125,21 @@ public class PaymentController {
         return ApiResponse.ok(Map.of("processed", true));
     }
 
+    // Never serialize Razorpay signatures or internal payment references to browser clients.
+    private Map<String, Object> toSafePaymentDto(Payment pay) {
+        return Map.of(
+                "id", pay.getId(),
+                "purpose", pay.getPurpose(),
+                "amountPaise", pay.getAmountPaise(),
+                "currency", pay.getCurrency(),
+                "status", pay.getStatus(),
+                "razorpayOrderId", pay.getRazorpayOrderId() == null ? "" : pay.getRazorpayOrderId(),
+                "razorpayPaymentId", pay.getRazorpayPaymentId() == null ? "" : pay.getRazorpayPaymentId(),
+                "invoiceNumber", pay.getInvoiceNumber() == null ? "" : pay.getInvoiceNumber(),
+                "createdAt", pay.getCreatedAt()
+        );
+    }
+
     private void captureAndActivate(Payment pay, String paymentId, String sig) {
         if ("CAPTURED".equals(pay.getStatus())) return; // idempotent
         pay.setStatus("CAPTURED");
@@ -138,10 +157,11 @@ public class PaymentController {
                 next.setPlanId(plan.getId());
                 next.setStatus("ACTIVE");
                 next.setStartsAt(Instant.now());
-                next.setEndsAt(Instant.now().plus(30, ChronoUnit.DAYS));
+                int days = Math.max(1, props.getRazorpay().getSubscriptionDays());
+                next.setEndsAt(Instant.now().plus(days, ChronoUnit.DAYS));
                 subRepo.save(next);
                 notifications.notify(pay.getUserId(), "SUBSCRIPTION", "Subscription Activated",
-                        "Your " + plan.getName() + " plan is now active for 30 days.");
+                        "Your " + plan.getName() + " plan is now active for " + days + " days.");
             });
         } else {
             notifications.notify(pay.getUserId(), "PAYMENT", "Payment Verified",
