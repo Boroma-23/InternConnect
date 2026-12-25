@@ -48,6 +48,12 @@
           </form>
         </div>
 
+        <form id="hashtag-search-form" class="flex items-center gap-2">
+          <input id="hashtag-search-q" class="form-control" maxlength="50" placeholder="Search a hashtag, e.g. internships" aria-label="Search hashtag" />
+          <button type="submit" class="btn btn-outline btn-sm">Search hashtag</button>
+          <button type="button" id="hashtag-clear" class="btn btn-ghost btn-sm" hidden>Clear</button>
+        </form>
+        <div id="hashtag-status" class="text-sm text-muted" aria-live="polite"></div>
         <div id="feed-list" class="flex-col gap-3">
           <div class="card skeleton" style="height:160px"></div>
         </div>
@@ -87,6 +93,29 @@
   <script>
     IC_UI.init('public-space');
     let feedPage = 0;
+    let activeHashtag = '';
+
+    document.getElementById('hashtag-search-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const raw = document.getElementById('hashtag-search-q').value.trim().replace(/^#/, '');
+      if (!/^[A-Za-z0-9_]{1,50}$/.test(raw)) {
+        IC_UI.toast('Enter a hashtag using 1–50 letters, numbers, or underscores.', 'error');
+        return;
+      }
+      activeHashtag = raw;
+      feedPage = 0;
+      document.getElementById('hashtag-clear').hidden = false;
+      document.getElementById('hashtag-status').textContent = 'Posts tagged #' + raw;
+      loadFeed();
+    });
+    document.getElementById('hashtag-clear').addEventListener('click', () => {
+      activeHashtag = '';
+      feedPage = 0;
+      document.getElementById('hashtag-search-q').value = '';
+      document.getElementById('hashtag-clear').hidden = true;
+      document.getElementById('hashtag-status').textContent = '';
+      loadFeed();
+    });
 
     document.getElementById('post-media').addEventListener('change', (e) => {
       const f = e.target.files[0];
@@ -108,7 +137,9 @@
     async function loadFeed() {
       const el = document.getElementById('feed-list');
       try {
-        const res = await IC_API.get('/public-space/posts', { page: feedPage, size: 10 });
+        const res = activeHashtag
+          ? await IC_API.get('/public-space/hashtags/' + encodeURIComponent(activeHashtag) + '/posts', { page: feedPage, size: 10 })
+          : await IC_API.get('/public-space/posts', { page: feedPage, size: 10 });
         const items = res.content || [];
         renderFeedPagination(res);
         if (!items.length) {
