@@ -320,7 +320,28 @@ public class PublicSpaceController {
         post.setAuthorId(authorId);
         post.setContent(content.trim());
         post.setVisibility(cleanVisibility(visibility));
-        return postRepo.save(post);
+        Post saved = postRepo.save(post);
+        notifyMentionedStudents(saved, content);
+        return saved;
+    }
+
+    // Mention tokens use @[studentId], inserted from the authenticated candidate lookup.
+    private void notifyMentionedStudents(Post post, String content) {
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("@\\[(\\d{1,19})\\]").matcher(content);
+        Set<Long> mentionedIds = new HashSet<>();
+        while (matcher.find()) {
+            try { mentionedIds.add(Long.parseLong(matcher.group(1))); }
+            catch (NumberFormatException ignored) { /* Ignore malformed mention tokens. */ }
+        }
+        for (Long mentionedId : mentionedIds) {
+            if (mentionedId.equals(post.getAuthorId())) continue;
+            User mentioned = userRepo.findById(mentionedId).orElse(null);
+            if (mentioned == null || mentioned.getRole() != User.Role.STUDENT || mentioned.isSuspended()) continue;
+            if ("CONNECTIONS_ONLY".equals(post.getVisibility())
+                    && !connectedSet(mentionedId).contains(post.getAuthorId())) continue;
+            notifications.notify(mentionedId, "SOCIAL", "You were mentioned",
+                    "You were mentioned in a Public Space post by another student.");
+        }
     }
 
     private String cleanVisibility(String v) {
