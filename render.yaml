@@ -57,6 +57,7 @@ services:
         sync: false
       - key: CLOUDINARY_API_SECRET
         sync: false
+      # Optional SMTP fallback; unused while MAIL_PROVIDER=brevo.
       - key: SMTP_HOST
         value: smtp.resend.com
       - key: SMTP_PORT
