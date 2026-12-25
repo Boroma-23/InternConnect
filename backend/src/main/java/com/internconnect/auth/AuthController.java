@@ -39,6 +39,7 @@ public class AuthController {
     private final RecruiterProfileRepository recruiterRepo;
     private final CompanyRepository companyRepo;
     private final SessionRepository sessionRepo;
+    private final TrustedDeviceRepository trustedDeviceRepo;
     private final LoginHistoryRepository historyRepo;
     private final SubscriptionPlanRepository planRepo;
     private final SubscriptionRepository subRepo;
@@ -51,7 +52,7 @@ public class AuthController {
 
     public AuthController(UserRepository userRepo, StudentProfileRepository studentRepo,
                           RecruiterProfileRepository recruiterRepo, CompanyRepository companyRepo,
-                          SessionRepository sessionRepo, LoginHistoryRepository historyRepo,
+                          SessionRepository sessionRepo, TrustedDeviceRepository trustedDeviceRepo, LoginHistoryRepository historyRepo,
                           SubscriptionPlanRepository planRepo, SubscriptionRepository subRepo,
                           PasswordEncoder passwordEncoder, JwtService jwtService, OtpService otpService,
                           AuditService audit, NotificationService notifications, AppProperties props) {
@@ -60,6 +61,7 @@ public class AuthController {
         this.recruiterRepo = recruiterRepo;
         this.companyRepo = companyRepo;
         this.sessionRepo = sessionRepo;
+        this.trustedDeviceRepo = trustedDeviceRepo;
         this.historyRepo = historyRepo;
         this.planRepo = planRepo;
         this.subRepo = subRepo;
@@ -180,8 +182,17 @@ public class AuthController {
             }
         }
 
-        // Chrome login signal -> email OTP challenge (risk signal, never sole proof of identity)
-        if ("Chrome".equals(browser) && props.getSecurity().isChromeOtpEnabled()) {
+        // Trusted-device fingerprints are one-way hashed before lookup; unknown Chrome devices require OTP.
+        String fingerprint = http.getHeader("X-Device-Fingerprint");
+        boolean trustedDevice = fingerprint != null && fingerprint.length() >= 24 && fingerprint.length() <= 128
+                && trustedDeviceRepo.findByUserIdAndDeviceFingerprint(user.getId(), CryptoUtil.sha256Hex(fingerprint)).isPresent();
+        if (trustedDevice) {
+            trustedDeviceRepo.findByUserIdAndDeviceFingerprint(user.getId(), CryptoUtil.sha256Hex(fingerprint))
+                    .ifPresent(d -> { d.setLastUsedAt(Instant.now()); trustedDeviceRepo.save(d); });
+        }
+
+        // Chrome login signal -> email OTP challenge unless this browser was explicitly trusted.
+        if ("Chrome".equals(browser) && props.getSecurity().isChromeOtpEnabled() && !trustedDevice) {
             OtpVerification ov = otpService.issueOtp(user.getId(), user.getEmail(), "CHROME_LOGIN", false, "InternConnect Chrome Login Verification");
             audit.record(user.getId(), user.getEmail(), "CHROME_OTP_ISSUED", "USER", String.valueOf(user.getId()), ip, "User-Agent signal triggered OTP");
             Map<String, Object> challenge = new LinkedHashMap<>();
