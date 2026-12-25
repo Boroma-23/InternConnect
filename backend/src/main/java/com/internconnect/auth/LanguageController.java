@@ -34,7 +34,8 @@ public class LanguageController {
     @PutMapping("/preference")
     @Transactional
     public ApiResponse<Map<String, Object>> updatePreference(@AuthenticationPrincipal AuthPrincipal p,
-                                                             @Valid @RequestBody LanguageReq req) {
+                                                             @Valid @RequestBody LanguageReq req,
+                                                             HttpServletRequest http) {
         String code = req.language().trim().toLowerCase();
         if ("fr".equals(code)) {
             throw ApiException.badRequest("Switching to French requires email OTP verification via /api/v1/language/french/request-otp.");
@@ -43,8 +44,14 @@ public class LanguageController {
             throw ApiException.badRequest("Unsupported language code: " + code);
         }
         User u = userRepo.findById(p.userId()).orElseThrow();
+        String previous = u.getPreferredLanguage();
         u.setPreferredLanguage(code);
         userRepo.save(u);
+        if (!code.equals(previous)) {
+            audit.record(u.getId(), u.getEmail(), "LANGUAGE_PREFERENCE_CHANGED", "USER",
+                    String.valueOf(u.getId()), http.getRemoteAddr(),
+                    "Language changed from " + previous + " to " + code);
+        }
         return ApiResponse.ok(Map.of("language", code));
     }
 

@@ -3,6 +3,7 @@ package com.internconnect.auth;
 import com.internconnect.common.ApiException;
 import com.internconnect.common.ApiResponse;
 import com.internconnect.common.AuditService;
+import com.internconnect.common.CryptoUtil;
 import com.internconnect.config.JwtAuthFilter.AuthPrincipal;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -33,6 +34,7 @@ public class SecurityController {
     }
 
     public record EmailOtpReq(String otp) {}
+    public record TrustDeviceReq(String deviceFingerprint, String deviceName) {}
 
     @PostMapping("/email-verification/request-otp")
     @Transactional
@@ -101,9 +103,42 @@ public class SecurityController {
         return ApiResponse.ok("Other sessions revoked.", null);
     }
 
+    @PostMapping("/trusted-devices")
+    @Transactional
+    public ApiResponse<java.util.Map<String, Object>> trustDevice(@AuthenticationPrincipal AuthPrincipal p,
+                                                                  @org.springframework.web.bind.annotation.RequestBody TrustDeviceReq body,
+                                                                  HttpServletRequest req) {
+        if (body == null || body.deviceFingerprint() == null
+                || body.deviceFingerprint().length() < 24 || body.deviceFingerprint().length() > 128) {
+            throw ApiException.badRequest("A valid device fingerprint is required.");
+        }
+        String fingerprintHash = CryptoUtil.sha256Hex(body.deviceFingerprint());
+        TrustedDevice device = deviceRepo.findByUserIdAndDeviceFingerprint(p.userId(), fingerprintHash)
+                .orElseGet(TrustedDevice::new);
+        device.setUserId(p.userId());
+        device.setDeviceFingerprint(fingerprintHash);
+        String name = body.deviceName() == null ? "Trusted browser" : body.deviceName().trim();
+        device.setDeviceName(name.isBlank() ? "Trusted browser" : name.substring(0, Math.min(140, name.length())));
+        device.setLastUsedAt(java.time.Instant.now());
+        device = deviceRepo.save(device);
+        audit.record(p.userId(), p.email(), "TRUSTED_DEVICE_ADDED", "DEVICE", String.valueOf(device.getId()),
+                req.getRemoteAddr(), "Trusted browser added by authenticated user");
+        return ApiResponse.ok(java.util.Map.of("id", device.getId(), "deviceName", device.getDeviceName()));
+    }
+
     @GetMapping("/trusted-devices")
-    public ApiResponse<List<TrustedDevice>> trustedDevices(@AuthenticationPrincipal AuthPrincipal p) {
-        return ApiResponse.ok(deviceRepo.findByUserIdOrderByLastUsedAtDesc(p.userId()));
+    public ApiResponse<List<java.util.Map<String, Object>>> trustedDevices(@AuthenticationPrincipal AuthPrincipal p) {
+        // Return only fields needed by the security UI. Never expose the stored device fingerprint.
+        List<java.util.Map<String, Object>> safe = deviceRepo.findByUserIdOrderByLastUsedAtDesc(p.userId())
+                .stream().map(d -> {
+                    java.util.Map<String, Object> row = new java.util.LinkedHashMap<>();
+                    row.put("id", d.getId());
+                    row.put("deviceName", d.getDeviceName());
+                    row.put("lastUsedAt", d.getLastUsedAt());
+                    row.put("createdAt", d.getCreatedAt());
+                    return row;
+                }).toList();
+        return ApiResponse.ok(safe);
     }
 
     @DeleteMapping("/trusted-devices/{id}")
