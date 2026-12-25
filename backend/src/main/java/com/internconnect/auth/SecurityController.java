@@ -102,8 +102,18 @@ public class SecurityController {
     }
 
     @GetMapping("/trusted-devices")
-    public ApiResponse<List<TrustedDevice>> trustedDevices(@AuthenticationPrincipal AuthPrincipal p) {
-        return ApiResponse.ok(deviceRepo.findByUserIdOrderByLastUsedAtDesc(p.userId()));
+    public ApiResponse<List<java.util.Map<String, Object>>> trustedDevices(@AuthenticationPrincipal AuthPrincipal p) {
+        // Return only fields needed by the security UI. Never expose the stored device fingerprint.
+        List<java.util.Map<String, Object>> safe = deviceRepo.findByUserIdOrderByLastUsedAtDesc(p.userId())
+                .stream().map(d -> {
+                    java.util.Map<String, Object> row = new java.util.LinkedHashMap<>();
+                    row.put("id", d.getId());
+                    row.put("deviceName", d.getDeviceName());
+                    row.put("lastUsedAt", d.getLastUsedAt());
+                    row.put("createdAt", d.getCreatedAt());
+                    return row;
+                }).toList();
+        return ApiResponse.ok(safe);
     }
 
     @DeleteMapping("/trusted-devices/{id}")
