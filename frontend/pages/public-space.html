@@ -96,6 +96,7 @@
     IC_UI.init('public-space');
     let feedPage = 0;
     let activeHashtag = '';
+    const sharedPostId = new URLSearchParams(window.location.search).get('post');
 
     document.getElementById('hashtag-search-form').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -176,9 +177,11 @@
     async function loadFeed() {
       const el = document.getElementById('feed-list');
       try {
-        const res = activeHashtag
-          ? await IC_API.get('/public-space/hashtags/' + encodeURIComponent(activeHashtag) + '/posts', { page: feedPage, size: 10 })
-          : await IC_API.get('/public-space/posts', { page: feedPage, size: 10 });
+        const res = sharedPostId && feedPage === 0 && !activeHashtag
+          ? { content: [await IC_API.get('/public-space/posts/' + encodeURIComponent(sharedPostId))], number: 0, totalPages: 1 }
+          : activeHashtag
+            ? await IC_API.get('/public-space/hashtags/' + encodeURIComponent(activeHashtag) + '/posts', { page: feedPage, size: 10 })
+            : await IC_API.get('/public-space/posts', { page: feedPage, size: 10 });
         const items = res.content || [];
         renderFeedPagination(res);
         if (!items.length) {
@@ -186,7 +189,7 @@
           return;
         }
         el.innerHTML = items.map((p) => `
-          <article class="post-card" data-post-id="${p.id}">
+          <article class="post-card" data-post-id="${p.id}" ${sharedPostId && Number(sharedPostId) === Number(p.id) ? 'style="outline:2px solid var(--ic-primary);outline-offset:3px"' : ''}>
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2">
                 <div class="avatar">${IC_UI.escapeHtml(IC_UI.initials(p.authorName))}</div>
@@ -212,6 +215,9 @@
           </article>
         `).join('');
 
+        if (sharedPostId && feedPage === 0 && !activeHashtag) {
+          requestAnimationFrame(() => el.querySelector('[data-post-id]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+        }
         el.querySelectorAll('[data-hashtag-link]').forEach((link) => link.addEventListener('click', (event) => {
           event.preventDefault();
           const tag = link.dataset.hashtagLink;
