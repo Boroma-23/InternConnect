@@ -33,6 +33,8 @@
           <form id="post-form" class="flex-col gap-3">
             <label class="sr-only" for="post-content">Share a project, question, or milestone</label>
             <textarea id="post-content" class="form-control" placeholder="Share a project update, interview tip, or career question..." required></textarea>
+            <div id="mention-suggestions" class="card card-compact hidden" aria-live="polite"></div>
+            <p class="text-xs text-muted">Mention a student by typing @ followed by their name, then select a result.</p>
             <div class="flex items-center justify-between flex-wrap gap-2">
               <div class="flex items-center gap-2 flex-wrap">
                 <select id="post-visibility" class="form-control" style="width:auto;height:34px">
@@ -115,6 +117,43 @@
       document.getElementById('hashtag-clear').hidden = true;
       document.getElementById('hashtag-status').textContent = '';
       loadFeed();
+    });
+
+    const postContent = document.getElementById('post-content');
+    const mentionBox = document.getElementById('mention-suggestions');
+    let mentionQueryInFlight = 0;
+    postContent.addEventListener('input', async () => {
+      const beforeCursor = postContent.value.slice(0, postContent.selectionStart);
+      const match = beforeCursor.match(/(?:^|\\s)@([A-Za-z0-9 ._-]{2,80})$/);
+      if (!match || !IC_API.isAuthenticated()) {
+        mentionBox.classList.add('hidden');
+        return;
+      }
+      const query = match[1].trim();
+      const requestId = ++mentionQueryInFlight;
+      try {
+        const candidates = await IC_API.get('/public-space/mentions', { q: query });
+        if (requestId !== mentionQueryInFlight) return;
+        if (!candidates.length) {
+          mentionBox.classList.add('hidden');
+          return;
+        }
+        mentionBox.innerHTML = candidates.map((u) =>
+          '<button type="button" class="btn btn-ghost btn-sm" data-mention-id="' + Number(u.id) + '" data-mention-name="' + IC_UI.escapeHtml(u.fullName) + '">' + IC_UI.escapeHtml(u.fullName) + '</button>'
+        ).join('');
+        mentionBox.classList.remove('hidden');
+        mentionBox.querySelectorAll('[data-mention-id]').forEach((button) => button.addEventListener('click', () => {
+          const cursor = postContent.selectionStart;
+          const left = postContent.value.slice(0, cursor);
+          const right = postContent.value.slice(cursor);
+          const replaced = left.replace(/(?:^|\\s)@[A-Za-z0-9 ._-]{2,80}$/, (token) => token.startsWith(' ') ? ' ' : '') + '@[' + button.dataset.mentionId + '] ';
+          postContent.value = replaced + right;
+          postContent.focus();
+          mentionBox.classList.add('hidden');
+        }));
+      } catch (_) {
+        mentionBox.classList.add('hidden');
+      }
     });
 
     document.getElementById('post-media').addEventListener('change', (e) => {
