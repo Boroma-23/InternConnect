@@ -101,9 +101,14 @@ public class SecurityController {
         return ApiResponse.ok("Other sessions revoked.", null);
     }
 
+    public record TrustedDeviceView(Long id, String deviceName, java.time.Instant lastUsedAt, java.time.Instant createdAt) {}
+
     @GetMapping("/trusted-devices")
-    public ApiResponse<List<TrustedDevice>> trustedDevices(@AuthenticationPrincipal AuthPrincipal p) {
-        return ApiResponse.ok(deviceRepo.findByUserIdOrderByLastUsedAtDesc(p.userId()));
+    public ApiResponse<List<TrustedDeviceView>> trustedDevices(@AuthenticationPrincipal AuthPrincipal p) {
+        List<TrustedDeviceView> safe = deviceRepo.findByUserIdOrderByLastUsedAtDesc(p.userId()).stream()
+                .map(d -> new TrustedDeviceView(d.getId(), d.getDeviceName(), d.getLastUsedAt(), d.getCreatedAt()))
+                .toList();
+        return ApiResponse.ok(safe);
     }
 
     @DeleteMapping("/trusted-devices/{id}")
