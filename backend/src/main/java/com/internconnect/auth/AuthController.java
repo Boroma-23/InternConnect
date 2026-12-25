@@ -184,9 +184,6 @@ public class AuthController {
         }
 
         // Chrome login signal -> email OTP challenge (risk signal, never sole proof of identity)
-        String fingerprint = normalizedFingerprint(http.getHeader("X-Device-Fingerprint"));
-        boolean trustedBrowser = fingerprint != null && trustedDeviceRepo
-                .findByUserIdAndDeviceFingerprint(user.getId(), CryptoUtil.sha256Hex(fingerprint)).isPresent();
         if ("Chrome".equals(browser) && props.getSecurity().isChromeOtpEnabled()) {
             OtpVerification ov = otpService.issueOtp(user.getId(), user.getEmail(), "CHROME_LOGIN", false, "InternConnect Chrome Login Verification");
             audit.record(user.getId(), user.getEmail(), "CHROME_OTP_ISSUED", "USER", String.valueOf(user.getId()), ip, "User-Agent signal triggered OTP");
