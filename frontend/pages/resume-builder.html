@@ -24,6 +24,7 @@
           <p class="text-sm text-muted">Create &amp; edit free across 3 clean templates. Paid PDF export (₹50) requires email OTP + verified Razorpay payment.</p>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
+          <select id="rb-saved-select" class="form-control" style="width:auto;height:34px" aria-label="Saved resumes"><option value="">New resume</option></select>
           <select id="rb-template" class="form-control" style="width:auto;height:34px" aria-label="Resume template">
             <option value="classic">Classic ATS</option>
             <option value="modern">Modern Blue</option>
@@ -72,6 +73,7 @@
   <script>
     IC_UI.init('resume');
     let savedResumeId = null;
+    let savedResumeList = [];
 
     function getData() {
       return {
@@ -124,6 +126,8 @@
       try {
         const res = await IC_API.post('/resumes', Object.assign({ id: savedResumeId }, getData()));
         savedResumeId = res.id;
+        await loadResumeList();
+        document.getElementById('rb-saved-select').value = String(savedResumeId);
         IC_UI.toast('Resume saved to PostgreSQL.', 'success');
       } catch (err) {
         IC_UI.toast(err.message, 'error');
@@ -200,22 +204,43 @@
       });
     });
 
+    const sectionFields = { fullName: 'r-name', email: 'r-email', phone: 'r-phone', links: 'r-links', summary: 'r-summary', education: 'r-edu', skills: 'r-skills', workExperience: 'r-exp', internships: 'r-intern', projects: 'r-proj', certifications: 'r-cert', achievements: 'r-ach', languages: 'r-lang' };
+
+    function applyResume(r) {
+      savedResumeId = r?.id || null;
+      document.getElementById('r-title').value = r?.title || 'My Career Resume';
+      document.getElementById('rb-template').value = r?.template || 'classic';
+      const sections = r?.sections || {};
+      Object.entries(sectionFields).forEach(([key, id]) => {
+        document.getElementById(id).value = sections[key] || '';
+      });
+      renderPreview();
+    }
+
+    async function loadResumeList() {
+      if (!IC_API.isAuthenticated()) return;
+      savedResumeList = await IC_API.get('/resumes/my') || [];
+      const select = document.getElementById('rb-saved-select');
+      select.innerHTML = '<option value="">New resume</option>' + savedResumeList.map(r =>
+        `<option value="${r.id}">${IC_UI.escapeHtml(r.title || 'Untitled resume')}</option>`).join('');
+    }
+
+    document.getElementById('rb-saved-select').addEventListener('change', (e) => {
+      if (!e.target.value) { applyResume(null); return; }
+      const selected = savedResumeList.find(r => String(r.id) === e.target.value);
+      if (selected) applyResume(selected);
+    });
+
     async function loadExisting() {
       renderPreview();
       if (!IC_API.isAuthenticated()) return;
       try {
-        const list = await IC_API.get('/resumes/my');
-        if (list && list.length) {
-          const r = list[0];
-          savedResumeId = r.id;
-          document.getElementById('r-title').value = r.title || 'My Resume';
-          document.getElementById('rb-template').value = r.template || 'classic';
-          const s = r.sections || {};
-          const map = { fullName: 'r-name', email: 'r-email', phone: 'r-phone', links: 'r-links', summary: 'r-summary', education: 'r-edu', skills: 'r-skills', workExperience: 'r-exp', internships: 'r-intern', projects: 'r-proj', certifications: 'r-cert', achievements: 'r-ach', languages: 'r-lang' };
-          Object.entries(map).forEach(([k, id]) => { if (s[k]) document.getElementById(id).value = s[k]; });
-          renderPreview();
+        await loadResumeList();
+        if (savedResumeList.length) {
+          applyResume(savedResumeList[0]);
+          document.getElementById('rb-saved-select').value = String(savedResumeId);
         }
-      } catch (_) {}
+      } catch (err) { IC_UI.toast('Saved resumes could not be loaded: ' + err.message, 'warning'); }
     }
 
     loadExisting();
