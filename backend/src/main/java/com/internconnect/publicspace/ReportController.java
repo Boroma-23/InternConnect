@@ -7,6 +7,7 @@ import com.internconnect.config.JwtAuthFilter.AuthPrincipal;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -23,7 +24,7 @@ public class ReportController {
         this.users = users;
     }
 
-    public record ReportReq(@NotBlank String targetType, @NotNull Long targetId, @NotBlank String reason) {}
+    public record ReportReq(@NotBlank @Size(max = 24) String targetType, @NotNull Long targetId, @NotBlank @Size(max = 600) String reason) {}
 
     @PostMapping
     @Transactional
