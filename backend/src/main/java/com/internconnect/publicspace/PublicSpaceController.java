@@ -10,6 +10,7 @@ import com.internconnect.config.JwtAuthFilter.AuthPrincipal;
 import com.internconnect.notification.NotificationService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -55,8 +56,55 @@ public class PublicSpaceController {
         this.jdbc = jdbc;
     }
 
-    public record PostReq(@NotBlank String content, String visibility) {}
-    public record CommentReq(@NotBlank String content, Long parentCommentId) {}
+    public record PostReq(@NotBlank @Size(max = 5000) String content, String visibility) {}
+    public record CommentReq(@NotBlank @Size(max = 2000) String content, Long parentCommentId) {}
+
+    @GetMapping("/mentions")
+    public ApiResponse<List<Map<String, Object>>> mentionCandidates(
+            @AuthenticationPrincipal AuthPrincipal p,
+            @RequestParam(defaultValue = "") String q) {
+        String term = q == null ? "" : q.trim();
+        if (term.length() < 2 || term.length() > 80) {
+            throw ApiException.badRequest("Enter at least 2 and at most 80 characters to search students.");
+        }
+        List<Map<String, Object>> matches = userRepo.searchStudents(p.userId(), term).stream()
+                .limit(10)
+                .map(user -> {
+                    Map<String, Object> item = new LinkedHashMap<>();
+                    item.put("id", user.getId());
+                    item.put("fullName", user.getFullName());
+                    return item;
+                }).toList();
+        return ApiResponse.ok(matches);
+    }
+
+    @GetMapping("/hashtags/{tag}/posts")
+    public ApiResponse<PageResponse<Map<String, Object>>> hashtagPosts(
+            @AuthenticationPrincipal AuthPrincipal p,
+            @PathVariable String tag,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        String normalized = tag.startsWith("#") ? tag.substring(1) : tag;
+        if (!normalized.matches("[A-Za-z0-9_]{1,50}")) {
+            throw ApiException.badRequest("Hashtags must contain 1–50 letters, numbers, or underscores.");
+        }
+        PageRequest pr = PageRequest.of(Math.max(0, page), Math.min(50, Math.max(1, size)));
+        Page<Post> pg;
+        Long viewerId = p == null ? null : p.userId();
+        if (p == null) {
+            pg = postRepo.findPublicByHashtag(normalized, pr);
+        } else if (p.role() == User.Role.ADMIN) {
+            pg = postRepo.findAllByHashtag(normalized, pr);
+        } else {
+            Set<Long> visibleAuthorIds = connectedSet(viewerId);
+            visibleAuthorIds.add(viewerId);
+            pg = postRepo.findVisibleByHashtag(normalized, visibleAuthorIds, pr);
+        }
+        List<Map<String, Object>> dtos = pg.getContent().stream()
+                .map(post -> toPostDto(post, viewerId)).toList();
+        return ApiResponse.ok(new PageResponse<>(dtos, pg.getNumber(), pg.getSize(),
+                pg.getTotalElements(), pg.getTotalPages(), pg.isLast()));
+    }
 
     @GetMapping("/quota")
     public ApiResponse<Map<String, Object>> quota(@AuthenticationPrincipal AuthPrincipal p) {
@@ -88,6 +136,14 @@ public class PublicSpaceController {
         return ApiResponse.ok(new PageResponse<>(dtos, pg.getNumber(), pg.getSize(), pg.getTotalElements(), pg.getTotalPages(), pg.isLast()));
     }
 
+    @GetMapping("/posts/{id}")
+    public ApiResponse<Map<String, Object>> getPost(
+            @AuthenticationPrincipal AuthPrincipal p, @PathVariable Long id) {
+        Post post = postRepo.findById(id).orElseThrow(() -> ApiException.notFound("Post not found."));
+        if (!canViewPost(post, p)) throw ApiException.notFound("Post not found.");
+        return ApiResponse.ok(toPostDto(post, p == null ? null : p.userId()));
+    }
+
     @PostMapping(value = "/posts", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Transactional
     public ApiResponse<Map<String, Object>> createJson(@AuthenticationPrincipal AuthPrincipal p, @Valid @RequestBody PostReq req) {
@@ -103,6 +159,7 @@ public class PublicSpaceController {
                                                             @RequestParam(defaultValue = "PUBLIC") String visibility,
                                                             @RequestParam(required = false) MultipartFile file) {
         if (content == null || content.isBlank()) throw ApiException.badRequest("Post content cannot be empty.");
+        if (content.length() > 5000) throw ApiException.badRequest("Post content must be 5,000 characters or fewer.");
         enforcePostingQuota(p.userId());
         Post post = savePost(p.userId(), content, visibility);
         if (file != null && !file.isEmpty()) {
@@ -180,7 +237,7 @@ public class PublicSpaceController {
             m.put("parentCommentId", c.getParentCommentId());
             m.put("authorId", c.getAuthorId());
             m.put("authorName", author != null ? author.getFullName() : "Member");
-            m.put("content", c.getContent());
+            m.put("content", displayMentions(c.getContent()));
             m.put("createdAt", c.getCreatedAt());
             return m;
         }).toList();
@@ -205,6 +262,7 @@ public class PublicSpaceController {
         c.setParentCommentId(req.parentCommentId());
         c.setContent(req.content().trim());
         c = commentRepo.save(c);
+        notifyMentionedStudents(post, req.content());
         if (!post.getAuthorId().equals(p.userId())) {
             notifications.notify(post.getAuthorId(), "SOCIAL", "New Comment", "Someone commented on your Public Space post.");
         }
@@ -271,7 +329,59 @@ public class PublicSpaceController {
         post.setAuthorId(authorId);
         post.setContent(content.trim());
         post.setVisibility(cleanVisibility(visibility));
-        return postRepo.save(post);
+        Post saved = postRepo.save(post);
+        notifyMentionedStudents(saved, content);
+        return saved;
+    }
+
+    // Mention tokens use @[studentId], inserted from the authenticated candidate lookup.
+    private void notifyMentionedStudents(Post post, String content) {
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("@\\[(\\d{1,19})\\]").matcher(content);
+        Set<Long> mentionedIds = new HashSet<>();
+        while (matcher.find()) {
+            try { mentionedIds.add(Long.parseLong(matcher.group(1))); }
+            catch (NumberFormatException ignored) { /* Ignore malformed mention tokens. */ }
+        }
+        for (Long mentionedId : mentionedIds) {
+            if (mentionedId.equals(post.getAuthorId())) continue;
+            User mentioned = userRepo.findById(mentionedId).orElse(null);
+            if (mentioned == null || mentioned.getRole() != User.Role.STUDENT || mentioned.isSuspended()) continue;
+            if ("CONNECTIONS_ONLY".equals(post.getVisibility())
+                    && !connectedSet(mentionedId).contains(post.getAuthorId())) continue;
+            notifications.notify(mentionedId, "SOCIAL", "You were mentioned",
+                    "You were mentioned in a Public Space post by another student.");
+        }
+    }
+
+    private String displayMentions(String content) {
+        if (content == null || content.isEmpty()) return content;
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("@\\[(\\d{1,19})\\]").matcher(content);
+        Set<Long> ids = new HashSet<>();
+        while (matcher.find()) {
+            try { ids.add(Long.parseLong(matcher.group(1))); }
+            catch (NumberFormatException ignored) { /* Ignore malformed mention tokens. */ }
+        }
+        if (ids.isEmpty()) return content;
+        Map<Long, String> names = new HashMap<>();
+        userRepo.findAllById(ids).forEach(user -> {
+            if (user.getRole() == User.Role.STUDENT && !user.isSuspended()) {
+                names.put(user.getId(), user.getFullName());
+            }
+        });
+        matcher = java.util.regex.Pattern.compile("@\\[(\\d{1,19})\\]").matcher(content);
+        StringBuffer rendered = new StringBuffer();
+        while (matcher.find()) {
+            String replacement;
+            try {
+                Long id = Long.parseLong(matcher.group(1));
+                replacement = "@" + names.getOrDefault(id, "Member");
+            } catch (NumberFormatException ignored) {
+                replacement = "@Member";
+            }
+            matcher.appendReplacement(rendered, java.util.regex.Matcher.quoteReplacement(replacement));
+        }
+        matcher.appendTail(rendered);
+        return rendered.toString();
     }
 
     private String cleanVisibility(String v) {
@@ -293,6 +403,7 @@ public class PublicSpaceController {
         m.put("authorId", post.getAuthorId());
         m.put("authorName", author != null ? author.getFullName() : "Member");
         m.put("content", post.getContent());
+        m.put("displayContent", displayMentions(post.getContent()));
         m.put("visibility", post.getVisibility());
         m.put("media", mediaRepo.findByPostId(post.getId()));
         m.put("likeCount", likeRepo.countByPostId(post.getId()));
