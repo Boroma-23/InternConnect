@@ -523,7 +523,7 @@
 .home-redesign .category-card .font-semibold { color:var(--ic-text); margin-bottom:4px; }
 .home-opportunities { padding-top:30px; }
 .home-opportunities .section-header { margin-bottom:14px; }
-.home-opportunities .home-opportunity-tabs { display:flex; justify-content:flex-end; gap:4px; margin:-42px 0 16px; }
+.home-opportunities .home-opportunity-tabs { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:4px; margin:0 0 16px; }
 .home-opportunities .home-opportunity-tab { border:1px solid transparent; background:transparent; color:var(--ic-text-secondary); border-radius:8px; padding:7px 12px; font-size:11px; font-weight:600; cursor:pointer; }
 .home-opportunities .home-opportunity-tab.active { color:var(--ic-text); background:var(--ic-surface-muted); border-color:var(--ic-border); }
 .home-opportunities .listing-grid-3 { grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
