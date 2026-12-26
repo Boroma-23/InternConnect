@@ -52,7 +52,7 @@
   <script src="../assets/js/layout.js"></script>
   <script>
     IC_UI.init('');
-    const user = IC_API.getUser();
+    let user = IC_API.getUser();
     const content = document.getElementById('sd-content');
     let dashData = null;
     let activePanel = 'overview';
@@ -290,7 +290,7 @@
         document.getElementById('sp-form').addEventListener('submit', async (e) => {
           e.preventDefault();
           try {
-            await IC_API.put('/students/profile', {
+            const updatedProfile = await IC_API.put('/students/profile', {
               fullName: document.getElementById('sp-name').value.trim(),
               phone: document.getElementById('sp-phone').value.trim(),
               college: document.getElementById('sp-college').value.trim(),
@@ -306,6 +306,8 @@
               portfolioUrl: document.getElementById('sp-port').value.trim() || null,
               resumeUrl: document.getElementById('sp-resume').value.trim() || document.getElementById('sp-resume').dataset.privateUrl || p.resumeUrl || null
             });
+            user = IC_API.updateUser({ fullName: updatedProfile.fullName, phone: updatedProfile.phone }) || user;
+            document.getElementById('sd-subtitle').textContent = `Welcome back, ${user.fullName || user.email}`;
             IC_UI.toast('Profile updated successfully.', 'success');
             loadDashboard();
           } catch (err) {
