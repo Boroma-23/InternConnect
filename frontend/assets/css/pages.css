@@ -924,3 +924,54 @@ fieldset.filter-group { border: 0; padding: 0; margin: 0; }
   .notification-row { flex-direction: column; gap: 10px; padding: 14px; }
   .notification-read-btn { align-self: flex-start; }
 }
+
+
+/* Homepage opportunity header/tabs: keep the browse link in the header row
+   and place collection tabs on their own row to prevent visual collisions. */
+.home-opportunities .home-opportunities-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  position: relative;
+}
+.home-opportunities .home-opportunities-header > div {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.home-opportunities .home-opportunities-header > a {
+  position: static;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  margin: 0 0 2px auto;
+  white-space: nowrap;
+}
+.home-opportunities .home-opportunity-tabs {
+  position: static;
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  align-items: center;
+  clear: both;
+  margin: 18px 0 16px;
+  padding: 0;
+  gap: 6px;
+}
+.home-opportunities .home-opportunity-panel[hidden] { display: none !important; }
+@media (max-width: 560px) {
+  .home-opportunities .home-opportunities-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .home-opportunities .home-opportunities-header > a { margin: 0; }
+  .home-opportunities .home-opportunity-tabs {
+    justify-content: flex-start;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 4px;
+  }
+  .home-opportunities .home-opportunity-tab { flex: 0 0 auto; }
+}
