@@ -119,7 +119,7 @@
                     <td><span class="badge ${IC_UI.statusBadgeClass(i.status)}">${IC_UI.prettyEnum(i.status)}</span></td>
                     <td>${i.applicationCount ?? 0}</td>
                     <td class="flex gap-1">
-                      <button type="button" class="btn btn-secondary btn-sm" data-toggle="${i.id}" data-status="${i.status}">${i.status === 'ACTIVE' ? 'Pause' : 'Publish'}</button>
+                      ${i.status === 'ACTIVE' || i.status === 'PAUSED' ? `<button type="button" class="btn btn-secondary btn-sm" data-toggle="${i.id}" data-status="${i.status}">${i.status === 'ACTIVE' ? 'Pause' : 'Publish'}</button>` : `<span class="text-xs text-muted" role="status">${i.status === 'PENDING_APPROVAL' ? 'Awaiting admin approval' : i.status === 'REJECTED' ? 'Review required' : 'Status managed by admin'}</span>`}
                       <button type="button" class="btn btn-ghost btn-sm" data-del="${i.id}">Delete</button>
                     </td>
                   </tr>
