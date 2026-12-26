@@ -273,7 +273,6 @@ public class AuthController {
     }
 
     @PostMapping("/recovery/request")
-    @Transactional
     public ApiResponse<Void> requestRecovery(@Valid @RequestBody RecoveryRequest req, HttpServletRequest http) {
         String id = req.identifier().trim();
         User user = id.contains("@")
