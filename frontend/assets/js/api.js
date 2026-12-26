@@ -21,17 +21,40 @@ window.IC_API = (function () {
     }
   }
 
+  // Keep authentication across tabs and browser restarts. Migrate existing
+  // session-scoped credentials once so current users are not unnecessarily logged out.
+  function readAuthValue(key) {
+    try {
+      const persistent = localStorage.getItem(key);
+      if (persistent) return persistent;
+      const legacy = sessionStorage.getItem(key);
+      if (legacy) localStorage.setItem(key, legacy);
+      return legacy || '';
+    } catch (_) {
+      try { return sessionStorage.getItem(key) || ''; } catch (_) { return ''; }
+    }
+  }
+
+  function writeAuthValue(key, value) {
+    try { localStorage.setItem(key, value); } catch (_) { sessionStorage.setItem(key, value); }
+  }
+
+  function removeAuthValue(key) {
+    try { localStorage.removeItem(key); } catch (_) {}
+    try { sessionStorage.removeItem(key); } catch (_) {}
+  }
+
   function getAccessToken() {
-    return sessionStorage.getItem(TOKEN_KEY) || '';
+    return readAuthValue(TOKEN_KEY);
   }
 
   function getRefreshToken() {
-    return sessionStorage.getItem(REFRESH_KEY) || '';
+    return readAuthValue(REFRESH_KEY);
   }
 
   function getUser() {
     try {
-      const raw = sessionStorage.getItem(USER_KEY);
+      const raw = readAuthValue(USER_KEY);
       return raw ? JSON.parse(raw) : null;
     } catch (_) {
       return null;
@@ -39,10 +62,10 @@ window.IC_API = (function () {
   }
 
   function setAuth(payload) {
-    if (payload.accessToken) sessionStorage.setItem(TOKEN_KEY, payload.accessToken);
-    if (payload.refreshToken) sessionStorage.setItem(REFRESH_KEY, payload.refreshToken);
+    if (payload.accessToken) writeAuthValue(TOKEN_KEY, payload.accessToken);
+    if (payload.refreshToken) writeAuthValue(REFRESH_KEY, payload.refreshToken);
     if (payload.user) {
-      sessionStorage.setItem(USER_KEY, JSON.stringify(payload.user));
+      writeAuthValue(USER_KEY, JSON.stringify(payload.user));
       if (payload.user.preferredLanguage && payload.user.preferredLanguage !== 'fr') {
         localStorage.setItem('ic_lang', payload.user.preferredLanguage);
       } else if (payload.user.preferredLanguage === 'fr' && payload.user.frenchVerified) {
@@ -55,14 +78,14 @@ window.IC_API = (function () {
     const current = getUser();
     if (!current || !patch || typeof patch !== 'object') return current;
     const updated = Object.assign({}, current, patch);
-    sessionStorage.setItem(USER_KEY, JSON.stringify(updated));
+    writeAuthValue(USER_KEY, JSON.stringify(updated));
     return updated;
   }
 
   function clearAuth() {
-    sessionStorage.removeItem(TOKEN_KEY);
-    sessionStorage.removeItem(REFRESH_KEY);
-    sessionStorage.removeItem(USER_KEY);
+    removeAuthValue(TOKEN_KEY);
+    removeAuthValue(REFRESH_KEY);
+    removeAuthValue(USER_KEY);
   }
 
   async function tryRefresh() {
