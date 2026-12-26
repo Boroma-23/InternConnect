@@ -11,6 +11,17 @@
   <link rel="stylesheet" href="../assets/css/base.css" />
   <link rel="stylesheet" href="../assets/css/components.css" />
   <link rel="stylesheet" href="../assets/css/pages.css" />
+  <style>
+    /* Keep action controls inside the table cell without changing table-cell display. */
+    .listing-actions { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; min-width:0; }
+    .listing-approval-note { color:var(--text-muted, #9ca3af); font-size:.8rem; line-height:1.35; max-width:10rem; }
+    @media (max-width: 760px) {
+      #rd-content .table-wrap { overflow-x:auto; }
+      #rd-content .data-table { min-width:760px; }
+      .listing-actions { flex-wrap:nowrap; }
+      .listing-approval-note { max-width:9rem; }
+    }
+  </style>
 </head>
 <body>
   <div id="ic-header"></div>
@@ -118,9 +129,11 @@
                     <td>${IC_UI.escapeHtml(IC_UI.formatStipend(i.stipendAmount, i.stipendType))}</td>
                     <td><span class="badge ${IC_UI.statusBadgeClass(i.status)}">${IC_UI.prettyEnum(i.status)}</span></td>
                     <td>${i.applicationCount ?? 0}</td>
-                    <td class="flex gap-1">
-                      ${i.status === 'ACTIVE' || i.status === 'PAUSED' ? `<button type="button" class="btn btn-secondary btn-sm" data-toggle="${i.id}" data-status="${i.status}">${i.status === 'ACTIVE' ? 'Pause' : 'Publish'}</button>` : `<span class="text-xs text-muted" role="status">${i.status === 'PENDING_APPROVAL' ? 'Awaiting admin approval' : i.status === 'REJECTED' ? 'Review required' : 'Status managed by admin'}</span>`}
-                      <button type="button" class="btn btn-ghost btn-sm" data-del="${i.id}">Delete</button>
+                    <td>
+                      <div class="listing-actions">
+                        ${i.status === 'ACTIVE' || i.status === 'PAUSED' ? `<button type="button" class="btn btn-secondary btn-sm" data-toggle="${i.id}" data-status="${i.status}">${i.status === 'ACTIVE' ? 'Pause' : 'Publish'}</button>` : `<span class="listing-approval-note" role="status">${i.status === 'PENDING_APPROVAL' ? 'Awaiting admin approval' : i.status === 'REJECTED' ? 'Review required' : 'Status managed by admin'}</span>`}
+                        <button type="button" class="btn btn-ghost btn-sm" data-del="${i.id}">Delete</button>
+                      </div>
                     </td>
                   </tr>
                 `).join('')}
