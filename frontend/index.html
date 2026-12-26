@@ -256,9 +256,31 @@
       IC_UI.bindSaveButtons(el);
     }
 
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    async function getHomepageWithColdStartRetry() {
+      let lastError;
+      // Render's free instance may sleep between visits. Its cold start can take
+      // several minutes, so retry the safe GET rather than leaving a stale error.
+      for (let attempt = 0; attempt < 15; attempt++) {
+        try {
+          return await IC_API.get('/internships/homepage');
+        } catch (err) {
+          lastError = err;
+          if (err.code !== 'NETWORK_ERROR' || attempt === 14) throw err;
+          if (attempt === 0) {
+            IC_UI.showOfflineBanner('Waking the backend. This can take a few minutes on the free hosting plan; this page will retry automatically.');
+          }
+          await wait(15000);
+        }
+      }
+      throw lastError;
+    }
+
     async function loadHomepage() {
       try {
-        const home = await IC_API.get('/internships/homepage');
+        const home = await getHomepageWithColdStartRetry();
+        document.getElementById('ic-offline-banner')?.remove();
         renderListInto('featured-list', home.featured, 'No featured internships published yet.');
         renderListInto('recent-list', home.recent, 'No recent internships available.');
         renderListInto('remote-list', home.remote, 'No work-from-home listings available.');
@@ -283,7 +305,7 @@
           IC_UI.showOfflineBanner(err.message);
         }
         const msg = err.code === 'NETWORK_ERROR'
-          ? 'Live listings require the InternConnect Spring Boot backend on port 8080.'
+          ? 'The backend is still waking up or temporarily unavailable. Refresh to retry.'
           : err.message;
         renderListInto('featured-list', [], msg);
         renderListInto('recent-list', [], msg);
