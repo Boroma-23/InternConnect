@@ -51,6 +51,14 @@ window.IC_API = (function () {
     }
   }
 
+  function updateUser(patch) {
+    const current = getUser();
+    if (!current || !patch || typeof patch !== 'object') return current;
+    const updated = Object.assign({}, current, patch);
+    sessionStorage.setItem(USER_KEY, JSON.stringify(updated));
+    return updated;
+  }
+
   function clearAuth() {
     sessionStorage.removeItem(TOKEN_KEY);
     sessionStorage.removeItem(REFRESH_KEY);
@@ -171,6 +179,7 @@ window.IC_API = (function () {
     setAuth,
     clearAuth,
     getUser,
+    updateUser,
     getAccessToken,
     getDeviceFingerprint,
     isAuthenticated: () => !!getAccessToken() && !!getUser(),
