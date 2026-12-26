@@ -72,8 +72,8 @@
 
     <section class="section-band home-audience-section">
       <div class="container home-audience-grid">
-        <article class="home-audience-card"><span class="home-audience-label">For students</span><h2>Everything you need to land the first role</h2><ul><li>Apply to moderated internships and fresher jobs</li><li>Save listings and track each application status</li><li>Build and export an ATS-friendly resume</li><li>Share projects and connect in Public Space</li></ul><a href="pages/auth.html?mode=register&role=STUDENT" class="btn btn-primary">Sign up as a student</a></article>
-        <article class="home-audience-card home-audience-recruiter"><span class="home-audience-label">For recruiters</span><h2>Hire interns and freshers without the spreadsheet</h2><ul><li>Publish listings for moderation in minutes</li><li>Screen applicants and move them through stages</li><li>Schedule interviews from one dashboard</li><li>See how each listing is performing</li></ul><a href="pages/auth.html?mode=register&role=RECRUITER" class="btn btn-light">Post an internship</a></article>
+        <article class="home-audience-card"><span class="home-audience-label">For students</span><h2>Everything you need to land the first role</h2><ul><li>Apply to moderated internships and fresher jobs</li><li>Save listings and track each application status</li><li>Build and export an ATS-friendly resume</li><li>Share projects and connect in Public Space</li></ul><a href="pages/auth.html?mode=register&role=STUDENT" class="btn btn-primary" data-role-cta="STUDENT">Sign up as a student</a></article>
+        <article class="home-audience-card home-audience-recruiter"><span class="home-audience-label">For recruiters</span><h2>Hire interns and freshers without the spreadsheet</h2><ul><li>Publish listings for moderation in minutes</li><li>Screen applicants and move them through stages</li><li>Schedule interviews from one dashboard</li><li>See how each listing is performing</li></ul><a href="pages/auth.html?mode=register&role=RECRUITER" class="btn btn-light" data-role-cta="RECRUITER">Post an internship</a></article>
       </div>
     </section>
 
@@ -157,6 +157,25 @@
   <script src="assets/js/layout.js"></script>
   <script>
     IC_UI.init('');
+
+    // Role CTAs are onboarding links for guests, not account-switching links.
+    // An authenticated user is routed to their existing workspace instead of
+    // being sent to a registration form for a different role.
+    document.querySelectorAll('[data-role-cta]').forEach((link) => {
+      link.addEventListener('click', (event) => {
+        if (!IC_API.isAuthenticated()) return;
+        event.preventDefault();
+        const user = IC_API.getUser();
+        const role = user && user.role;
+        const dashboard = role === 'ADMIN' ? 'pages/admin.html'
+          : role === 'RECRUITER' ? 'pages/recruiter-dashboard.html'
+          : 'pages/student-dashboard.html';
+        if (role !== link.dataset.roleCta) {
+          IC_UI.toast('You are already signed in. Opening your current account dashboard.', 'info');
+        }
+        window.location.href = dashboard;
+      });
+    });
     document.getElementById('icon-search-kw').innerHTML = IC_ICONS.svg('search', 16);
     document.getElementById('icon-search-loc').innerHTML = IC_ICONS.svg('mapPin', 16);
     document.getElementById('res-icon-1').innerHTML = IC_ICONS.svg('fileText', 18);
