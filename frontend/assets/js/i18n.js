@@ -317,14 +317,151 @@ window.IC_I18N = (function () {
     return (dict[lang] && dict[lang][key]) || dict.en[key] || key;
   }
 
+  // Page-wide static UI translations. Text authored by users or returned by the API
+  // is deliberately not translated; only known interface copy is changed.
+  const pageCopy = {
+    'Public Space': ['Espacio Público','पब्लिक स्पेस','Espaço Público','公共空间','Espace public'],
+    'Student community feed with configurable connection-based daily posting limits.': ['Feed de la comunidad estudiantil con límites diarios según conexiones.','कनेक्शन के आधार पर दैनिक पोस्ट सीमा वाला छात्र समुदाय फ़ीड।','Feed da comunidade estudantil com limites diários baseados em conexões.','学生社区动态，发帖上限取决于好友连接数。','Fil communautaire étudiant avec limites quotidiennes selon les connexions.'],
+    'Sign in to check your daily posting quota and share updates with connections.': ['Inicia sesión para consultar tu límite diario y compartir novedades.','दैनिक पोस्ट सीमा देखने और अपडेट साझा करने के लिए लॉगिन करें।','Entre para consultar seu limite diário e compartilhar atualizações.','登录以查看每日发帖额度并分享动态。','Connectez-vous pour consulter votre quota quotidien et partager des actualités.'],
+    'Share a project, question, or milestone': ['Comparte un proyecto, una pregunta o un logro','प्रोजेक्ट, सवाल या उपलब्धि साझा करें','Compartilhe um projeto, pergunta ou conquista','分享项目、问题或里程碑','Partagez un projet, une question ou une étape importante'],
+    'Share a project update, interview tip, or career question...': ['Comparte una actualización, consejo de entrevista o pregunta profesional...','प्रोजेक्ट अपडेट, इंटरव्यू टिप या करियर सवाल साझा करें...','Compartilhe uma atualização, dica de entrevista ou pergunta de carreira...','分享项目进展、面试建议或职业问题...','Partagez une actualité de projet, un conseil d’entretien ou une question de carrière...'],
+    'Mention a student by typing @ followed by their name, then select a result.': ['Menciona a un estudiante escribiendo @ y su nombre, y selecciona un resultado.','@ के बाद छात्र का नाम लिखकर उसे मेंशन करें और परिणाम चुनें।','Mencione um estudante digitando @ seguido do nome e selecione um resultado.','输入 @ 和学生姓名进行提及，然后选择结果。','Mentionnez un étudiant en saisissant @ suivi de son nom, puis choisissez un résultat.'],
+    'Public': ['Público','सार्वजनिक','Público','公开','Public'],
+    'Connections only': ['Solo conexiones','केवल कनेक्शन','Somente conexões','仅好友可见','Connexions uniquement'],
+    'Attach Image/Video': ['Adjuntar imagen/vídeo','छवि/वीडियो जोड़ें','Anexar imagem/vídeo','添加图片/视频','Joindre une image/vidéo'],
+    'Publish Post': ['Publicar','पोस्ट प्रकाशित करें','Publicar postagem','发布帖子','Publier'],
+    'Search a hashtag, e.g. internships': ['Buscar un hashtag, p. ej., internships','हैशटैग खोजें, जैसे internships','Buscar uma hashtag, ex.: internships','搜索话题标签，例如 internships','Rechercher un hashtag, ex. stages'],
+    'Search hashtag': ['Buscar hashtag','हैशटैग खोजें','Buscar hashtag','搜索话题标签','Rechercher le hashtag'],
+    'Clear': ['Borrar','साफ़ करें','Limpar','清除','Effacer'],
+    'Find Students': ['Buscar estudiantes','छात्र खोजें','Encontrar estudantes','查找学生','Trouver des étudiants'],
+    'Search name or skill': ['Buscar nombre o habilidad','नाम या कौशल खोजें','Buscar nome ou habilidade','搜索姓名或技能','Rechercher un nom ou une compétence'],
+    'Search to connect with peers.': ['Busca para conectar con otros estudiantes.','अन्य छात्रों से जुड़ने के लिए खोजें।','Pesquise para se conectar com colegas.','搜索并与同学建立联系。','Recherchez des étudiants pour créer des liens.'],
+    'Pending Requests': ['Solicitudes pendientes','लंबित अनुरोध','Solicitações pendentes','待处理请求','Demandes en attente'],
+    'Sign in to view requests.': ['Inicia sesión para ver las solicitudes.','अनुरोध देखने के लिए लॉगिन करें।','Entre para ver as solicitações.','登录以查看请求。','Connectez-vous pour voir les demandes.'],
+    'My Connections': ['Mis conexiones','मेरे कनेक्शन','Minhas conexões','我的好友','Mes connexions'],
+    'Sign in to view connections.': ['Inicia sesión para ver tus conexiones.','कनेक्शन देखने के लिए लॉगिन करें।','Entre para ver suas conexões.','登录以查看好友。','Connectez-vous pour voir vos connexions.'],
+    'Internships': ['Pasantías','इंटर्नशिप','Estágios','实习','Stages'],
+    'Jobs': ['Empleos','नौकरियाँ','Vagas','工作','Emplois'],
+    'Filters': ['Filtros','फ़िल्टर','Filtros','筛选条件','Filtres'],
+    'Clear all': ['Borrar todo','सभी साफ़ करें','Limpar tudo','清除全部','Tout effacer'],
+    'Opportunity type': ['Tipo de oportunidad','अवसर का प्रकार','Tipo de oportunidade','机会类型','Type d’opportunité'],
+    'All': ['Todo','सभी','Todos','全部','Tout'],
+    'Fresher jobs': ['Empleos para principiantes','फ्रेशर नौकरियाँ','Vagas para iniciantes','应届生职位','Emplois débutants'],
+    'Keyword (Title, Company, Skill)': ['Palabra clave (puesto, empresa, habilidad)','कीवर्ड (पद, कंपनी, कौशल)','Palavra-chave (cargo, empresa, habilidade)','关键词（职位、公司、技能）','Mot-clé (poste, entreprise, compétence)'],
+    'Category / Profile': ['Categoría / Perfil','श्रेणी / प्रोफ़ाइल','Categoria / Perfil','类别 / 个人资料','Catégorie / Profil'],
+    'All categories': ['Todas las categorías','सभी श्रेणियाँ','Todas as categorias','所有类别','Toutes les catégories'],
+    'Location': ['Ubicación','स्थान','Localização','地点','Lieu'],
+    'Work mode': ['Modalidad de trabajo','कार्य मोड','Modalidade de trabalho','工作方式','Mode de travail'],
+    'Remote': ['Remoto','रिमोट','Remoto','远程','À distance'],
+    'Hybrid': ['Híbrido','हाइब्रिड','Híbrido','混合办公','Hybride'],
+    'On-site': ['Presencial','ऑन-साइट','Presencial','现场办公','Sur site'],
+    'Schedule': ['Horario','कार्य समय','Horário','工作安排','Planning'],
+    'Full-time': ['Tiempo completo','पूर्णकालिक','Tempo integral','全职','Temps plein'],
+    'Part-time': ['Medio tiempo','पार्ट-टाइम','Meio período','兼职','Temps partiel'],
+    'Minimum stipend': ['Estipendio mínimo','न्यूनतम स्टाइपेंड','Bolsa mínima','最低津贴','Indemnité minimale'],
+    'Any stipend': ['Cualquier estipendio','कोई भी स्टाइपेंड','Qualquer bolsa','不限津贴','Toute indemnité'],
+    'Max Duration': ['Duración máxima','अधिकतम अवधि','Duração máxima','最长时长','Durée maximale'],
+    'Any duration': ['Cualquier duración','कोई भी अवधि','Qualquer duração','不限时长','Toute durée'],
+    'Starting From (on or before)': ['Fecha de inicio (antes o en)','शुरुआत की तारीख (या उससे पहले)','Começa em (ou antes de)','开始日期（不晚于）','Date de début (au plus tard)'],
+    'Apply Filters': ['Aplicar filtros','फ़िल्टर लागू करें','Aplicar filtros','应用筛选','Appliquer les filtres'],
+    'Sort by:': ['Ordenar por:','क्रमबद्ध करें:','Ordenar por:','排序方式：','Trier par :'],
+    'Relevance': ['Relevancia','प्रासंगिकता','Relevância','相关性','Pertinence'],
+    'Newest': ['Más recientes','नवीनतम','Mais recentes','最新','Plus récent'],
+    'Application deadline': ['Fecha límite de solicitud','आवेदन की अंतिम तिथि','Prazo de inscrição','申请截止日期','Date limite de candidature'],
+    'Highest stipend': ['Mayor estipendio','सबसे अधिक स्टाइपेंड','Maior bolsa','最高津贴','Indemnité la plus élevée'],
+    'Login': ['Iniciar sesión','लॉगिन','Entrar','登录','Connexion'],
+    'Register': ['Registrarse','रजिस्टर','Cadastrar','注册','Inscription'],
+    'Account Recovery': ['Recuperación de cuenta','खाता रिकवरी','Recuperação de conta','账户恢复','Récupération du compte'],
+    'Email address': ['Correo electrónico','ईमेल पता','Endereço de e-mail','电子邮箱','Adresse e-mail'],
+    'Password': ['Contraseña','पासवर्ड','Senha','密码','Mot de passe'],
+    'Sign In': ['Iniciar sesión','साइन इन करें','Entrar','登录','Se connecter'],
+    'Full name': ['Nombre completo','पूरा नाम','Nome completo','姓名','Nom complet'],
+    'Student': ['Estudiante','छात्र','Estudante','学生','Étudiant'],
+    'Recruiter': ['Reclutador','रिक्रूटर','Recrutador','招聘人员','Recruteur'],
+    'Notifications': ['Notificaciones','सूचनाएँ','Notificações','通知','Notifications'],
+    'Security': ['Seguridad','सुरक्षा','Segurança','安全','Sécurité'],
+    'Dashboard': ['Panel','डैशबोर्ड','Painel','控制台','Tableau de bord'],
+    'Logout': ['Cerrar sesión','लॉगआउट','Sair','退出登录','Déconnexion'],
+    'No posts yet': ['Aún no hay publicaciones','अभी कोई पोस्ट नहीं है','Ainda não há publicações','暂无帖子','Aucune publication'],
+    'Loading live opportunities...': ['Cargando oportunidades...','लाइव अवसर लोड हो रहे हैं...','Carregando oportunidades...','正在加载实时机会...','Chargement des opportunités...'],
+    'View all': ['Ver todo','सभी देखें','Ver tudo','查看全部','Voir tout'],
+    'Search opportunities': ['Buscar oportunidades','अवसर खोजें','Buscar oportunidades','搜索机会','Rechercher des opportunités'],
+    'Browse by category': ['Explorar por categoría','श्रेणी के अनुसार देखें','Explorar por categoria','按类别浏览','Parcourir par catégorie'],
+    'Featured opportunities': ['Oportunidades destacadas','चुनिंदा अवसर','Oportunidades em destaque','精选机会','Opportunités à la une'],
+    'How InternConnect works': ['Cómo funciona InternConnect','InternConnect कैसे काम करता है','Como funciona o InternConnect','InternConnect 的使用方式','Comment fonctionne InternConnect'],
+    'Create your profile': ['Crea tu perfil','अपनी प्रोफ़ाइल बनाएँ','Crie seu perfil','创建个人资料','Créer votre profil'],
+    'Build an ATS-ready resume': ['Crea un CV compatible con ATS','ATS-अनुकूल रिज़्यूमे बनाएँ','Crie um currículo compatível com ATS','制作适合 ATS 的简历','Créer un CV compatible ATS'],
+    'Apply to verified listings': ['Solicita ofertas verificadas','सत्यापित लिस्टिंग पर आवेदन करें','Candidate-se a vagas verificadas','申请经过验证的职位','Postuler aux offres vérifiées'],
+    'Track every status': ['Sigue cada estado','हर स्थिति ट्रैक करें','Acompanhe cada status','跟踪每项申请状态','Suivre chaque statut'],
+    'For students': ['Para estudiantes','छात्रों के लिए','Para estudantes','面向学生','Pour les étudiants'],
+    'For recruiters': ['Para reclutadores','रिक्रूटर्स के लिए','Para recrutadores','面向招聘人员','Pour les recruteurs']
+  };
+  const originalText = new WeakMap();
+  const originalAttrs = new WeakMap();
+  const langIndex = { es: 0, hi: 1, pt: 2, zh: 3, fr: 4 };
+
+  function translateTextNode(node, lang) {
+    if (!originalText.has(node)) originalText.set(node, node.nodeValue);
+    const source = originalText.get(node);
+    const trimmed = source.trim();
+    if (!trimmed) return;
+    const translated = lang === 'en' ? source : (pageCopy[trimmed]?.[langIndex[lang]] || source);
+    if (node.nodeValue !== translated) node.nodeValue = translated;
+  }
+
+  function translateElementAttributes(el, lang) {
+    const names = ['placeholder', 'title', 'aria-label'];
+    if (!originalAttrs.has(el)) originalAttrs.set(el, {});
+    const saved = originalAttrs.get(el);
+    names.forEach((name) => {
+      const value = el.getAttribute(name);
+      if (value && !Object.prototype.hasOwnProperty.call(saved, name)) saved[name] = value;
+      const source = saved[name];
+      if (!source) return;
+      const translated = lang === 'en' ? source : (pageCopy[source]?.[langIndex[lang]] || source);
+      if (value !== translated) el.setAttribute(name, translated);
+    });
+  }
+
   function applyTranslations(root = document) {
+    const lang = getLang();
     root.querySelectorAll('[data-i18n]').forEach((el) => {
       el.textContent = t(el.getAttribute('data-i18n'));
     });
     root.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
       el.setAttribute('placeholder', t(el.getAttribute('data-i18n-placeholder')));
     });
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach((node) => {
+      if (node.parentElement?.closest('script,style,code,pre,[data-i18n]')) return;
+      translateTextNode(node, lang);
+    });
+    root.querySelectorAll('input,textarea,button,a,select,[title],[aria-label]').forEach((el) => translateElementAttributes(el, lang));
   }
+
+  let observerStarted = false;
+  function observeDynamicContent() {
+    if (observerStarted || !document.body) return;
+    observerStarted = true;
+    const observer = new MutationObserver((records) => {
+      const lang = getLang();
+      records.forEach((record) => {
+        record.addedNodes.forEach((node) => {
+          if (node.nodeType === Node.TEXT_NODE) {
+            if (!node.parentElement?.closest('script,style,code,pre,[data-i18n]')) translateTextNode(node, lang);
+          } else if (node.nodeType === Node.ELEMENT_NODE) {
+            applyTranslations(node);
+          }
+        });
+      });
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', observeDynamicContent, { once: true });
+  else observeDynamicContent();
 
   return { getLang, setLang, t, applyTranslations, dict };
 })();
